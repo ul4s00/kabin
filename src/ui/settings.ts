@@ -1,0 +1,57 @@
+import type { KeyValueStore } from '../core/store/kv';
+
+export type ThemePref = 'auto' | 'day' | 'night';
+export type WidgetId = 'drive' | 'car' | 'media' | 'nav' | 'engine' | 'trip';
+
+export interface WidgetPref { id: WidgetId; visible: boolean }
+
+export interface Settings {
+  theme: ThemePref;
+  nightFromHour: number;
+  nightToHour: number;
+  voiceReplies: boolean;
+  reduceMotion: boolean;
+  paint: string;
+  serverUrl: string;
+  widgets: WidgetPref[];
+}
+
+export const PAINTS: ReadonlyArray<{ id: string; label: string; color: string }> = [
+  { id: 'red', label: 'Kırmızı', color: '#B3261E' },
+  { id: 'white', label: 'Beyaz', color: '#E6E8EA' },
+  { id: 'black', label: 'Siyah', color: '#2A2D31' },
+  { id: 'grey', label: 'Gri', color: '#7D848B' },
+  { id: 'yellow', label: 'Sarı', color: '#E0B12E' },
+  { id: 'blue', label: 'Mavi', color: '#2F5D8C' },
+];
+
+export const WIDGET_LABELS: Readonly<Record<WidgetId, string>> = {
+  drive: 'Sürüş', car: 'Araç', media: 'Medya', nav: 'Navigasyon', engine: 'Motor', trip: 'Yolculuk',
+};
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'auto',
+  nightFromHour: 19,
+  nightToHour: 7,
+  voiceReplies: true,
+  reduceMotion: false,
+  paint: 'red',
+  serverUrl: '',
+  widgets: (['drive', 'car', 'media', 'nav', 'engine', 'trip'] as WidgetId[]).map((id) => ({ id, visible: true })),
+};
+
+export function loadSettings(kv: KeyValueStore): Settings {
+  const saved = kv.get<Partial<Settings>>('settings', {});
+  const merged: Settings = { ...DEFAULT_SETTINGS, ...saved };
+  // Yeni eklenen widget'lar eski kayıtta yoksa sona ekle
+  const ids = new Set(merged.widgets.map((w) => w.id));
+  for (const w of DEFAULT_SETTINGS.widgets) if (!ids.has(w.id)) merged.widgets.push({ ...w });
+  merged.widgets = merged.widgets.filter((w) => w.id in WIDGET_LABELS);
+  return merged;
+}
+
+export function isNight(s: Settings, now: Date): boolean {
+  if (s.theme !== 'auto') return s.theme === 'night';
+  const h = now.getHours();
+  return s.nightFromHour > s.nightToHour ? h >= s.nightFromHour || h < s.nightToHour : h >= s.nightFromHour && h < s.nightToHour;
+}

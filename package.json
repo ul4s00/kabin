@@ -1,0 +1,20 @@
+{
+  "name": "kabin",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Kabin — Nissan Juke (2014, 1.5 dCi) için modüler akıllı multimedya sistemi. Bu paket: kafa ünitesi arayüzü + çekirdek mantık (simülasyonla).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  }
+}
