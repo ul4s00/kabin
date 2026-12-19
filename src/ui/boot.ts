@@ -7,9 +7,12 @@ import { h } from './dom';
 const SILHOUETTE = 'M64 118 L34 118 L36 94 C38 80 46 70 60 64 L92 40 C104 32 116 30 132 30 L196 32 C214 34 228 44 244 60 L262 74 C292 78 314 84 324 96 L328 118 L290 118 M64 118 a22 22 0 0 1 44 0 M246 118 a22 22 0 0 1 44 0 M108 118 L246 118';
 
 export function playBoot(root: HTMLElement, reduceMotion: boolean): Promise<void> {
-  const seen = sessionStorage.getItem('kabin.boot') === '1';
+  let seen = false;
+  try {
+    seen = sessionStorage.getItem('kabin.boot') === '1';
+    sessionStorage.setItem('kabin.boot', '1');
+  } catch { /* depolama kapalı (kısıtlı çerçeve): her açılışta göster */ }
   if (seen || reduceMotion || new URLSearchParams(location.search).has('skipboot')) return Promise.resolve();
-  sessionStorage.setItem('kabin.boot', '1');
 
   const overlay = h('div', { class: 'boot', attrs: { role: 'presentation' } });
   overlay.innerHTML = `
