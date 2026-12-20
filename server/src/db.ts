@@ -49,6 +49,29 @@ const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX park_at ON park (at DESC);
   `,
+  // 2: sohbet belleği (cihaz başına) ve kafa ünitesinde seslendirme kuyruğu
+  `
+  CREATE TABLE chat_turns (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    device_id  TEXT NOT NULL,
+    origin     TEXT CHECK (origin IS NULL OR origin IN ('real', 'sim')),
+    at         INTEGER NOT NULL,
+    question   TEXT NOT NULL,
+    answer     TEXT NOT NULL
+  );
+  CREATE INDEX chat_turns_device ON chat_turns (device_id, id DESC);
+  CREATE TABLE relay (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    text         TEXT NOT NULL,
+    question     TEXT,
+    from_device  TEXT NOT NULL,
+    from_name    TEXT NOT NULL,
+    created_at   INTEGER NOT NULL,
+    expires_at   INTEGER NOT NULL,
+    delivered_at INTEGER
+  );
+  CREATE INDEX relay_expires ON relay (expires_at);
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

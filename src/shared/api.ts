@@ -101,8 +101,55 @@ export interface AssistantRequest {
   driving: boolean;
   vehicle: { origin: DataOrigin; speedKmh: number | null; coolantC: number | null; batteryV: number | null } | null;
   memory: Record<string, string>;
+  /**
+   * v1 eki (isteğe bağlı): sunucunun bağlama ekleyeceği kayıtların kaynağı
+   * (son anlık durum, bakım, son yolculuk). Yoksa `vehicle.origin`; o da yoksa
+   * kayıt eklenmez. İki kaynak tek istekte asla karışmaz.
+   */
+  origin?: DataOrigin;
+  /** v1 eki (isteğe bağlı): true ise bu cihazın sohbet belleği sıfırlanır (yeni konu). */
+  newConversation?: boolean;
 }
-export interface AssistantResponse { text: string; provider: string }
+export interface AssistantResponse {
+  text: string;
+  provider: string;
+  /** v1 eki: yanıta eklenen araç kaydının kaynağı ve anlık durumun zamanı (yoksa alan yok). */
+  context?: AssistantContextInfo;
+}
+export interface AssistantContextInfo {
+  origin: DataOrigin;
+  /** Bağlama giren anlık durumun zamanı (ms); anlık durum yoksa null */
+  snapshotAt: number | null;
+}
+
+/**
+ * Kafa ünitesinde seslendirme kuyruğu (v1 eki). Kafa ünitesinin mikrofonu
+ * arızalı olduğu için soru iPhone'dan sorulur, yanıt ünitede okunur.
+ *
+ * POST /v1/assistant/relay (telefon) RelayRequest → 202 RelayAccepted
+ * GET  /v1/assistant/relay?after=<id> (ünite) → RelayListResponse
+ *      `after`'dan sonraki, süresi dolmamış iletiler; dönen iletiler "alındı"
+ *      işaretlenir. Ünite `cursor` değerini saklar ve sonraki yoklamada yollar.
+ * GET  /v1/assistant/relay/<id> (telefon) → RelayStatus | 404
+ */
+export interface RelayRequest {
+  /** Seslendirilecek metin (1–600 karakter) */
+  text: string;
+  /** Ekranda gösterilecek soru (isteğe bağlı, ≤300 karakter) */
+  question?: string;
+}
+export interface RelayMessage {
+  id: number;
+  text: string;
+  question: string | null;
+  /** Gönderen cihazın adı (ör. "iPhone") */
+  from: string;
+  createdAt: number;
+  expiresAt: number;
+}
+export interface RelayAccepted { id: number; expiresAt: number }
+export interface RelayListResponse { items: RelayMessage[]; cursor: number }
+export interface RelayStatus { id: number; deliveredAt: number | null; expiresAt: number }
 
 /**
  * GET /v1/update/web → WebUpdate | 204 (yayınlanmış sürüm yoksa)

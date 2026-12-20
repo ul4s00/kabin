@@ -3,7 +3,7 @@ import type { MaintenanceItem } from '../../src/core/maintenance/maintenance.js'
 import type { TripRecord } from '../../src/core/trip/TripComputer.js';
 import type { SensorKey, SensorValues } from '../../src/core/types.js';
 import type {
-  AssistantRequest, DeviceKind, MaintenanceState, ParkLocation, SnapshotAlert, VehicleSnapshot,
+  AssistantRequest, DeviceKind, MaintenanceState, ParkLocation, RelayRequest, SnapshotAlert, VehicleSnapshot,
 } from '../../src/shared/api.js';
 import { invalid } from './http.js';
 import {
@@ -174,5 +174,20 @@ export function parseAssistant(body: unknown): AssistantRequest {
       memory[k] = v;
     }
   }
-  return { utterance, driving: bool(o, 'driving', p), vehicle, memory };
+  const req: AssistantRequest = { utterance, driving: bool(o, 'driving', p), vehicle, memory };
+  if (o.origin !== undefined && o.origin !== null) req.origin = origin(o, p);
+  if (o.newConversation !== undefined && o.newConversation !== null) req.newConversation = bool(o, 'newConversation', p);
+  return req;
+}
+
+/** POST /v1/assistant/relay: seslendirilecek metin ve isteğe bağlı soru. */
+export function parseRelay(body: unknown): RelayRequest {
+  const p = 'relay';
+  const o = obj(body, p);
+  const text = str(o, 'text', p, 1, 600).trim();
+  if (text === '') throw invalid(`${p}.text boş olamaz`);
+  const req: RelayRequest = { text };
+  const question = optStr(o, 'question', p, 300)?.trim();
+  if (question) req.question = question;
+  return req;
 }

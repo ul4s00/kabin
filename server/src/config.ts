@@ -25,6 +25,14 @@ export interface AiConfig {
   timeoutMs: number;
   ratePerMinute: number;
   baseUrl: string;
+  /** Sohbet belleği: cihaz başına son kaç soru-yanıt turu (0: kapalı) */
+  historyTurns: number;
+  /** Bu kadar dakikadan eski turlar bağlama girmez (konu kapanmış sayılır) */
+  historyTtlMin: number;
+  /** Kafa ünitesinde seslendirme kuyruğundaki iletinin ömrü (sn) */
+  relayTtlS: number;
+  /** Seslendirme kuyruğuna cihaz başına dakikalık ileti sınırı */
+  relayPerMinute: number;
 }
 
 export const DEFAULTS = {
@@ -40,6 +48,11 @@ export const DEFAULTS = {
   aiTimeoutMs: 7000,
   aiRatePerMinute: 10,
   aiBaseUrl: 'https://api.anthropic.com',
+  aiHistoryTurns: 6,
+  aiHistoryTtlMin: 30,
+  // Geç okunan yanıt yanıltıcı olabilir (araç durumu değişmiş olabilir): kısa ömür.
+  relayTtlS: 120,
+  relayPerMinute: 20,
 } as const;
 
 type Env = Record<string, string | undefined>;
@@ -92,6 +105,10 @@ export function loadConfig(env: Env = process.env, cwd: string = process.cwd()):
       timeoutMs: intFrom(env, 'KABIN_AI_TIMEOUT_MS', DEFAULTS.aiTimeoutMs, 1000, 120000),
       ratePerMinute: intFrom(env, 'KABIN_AI_RATE_PER_MIN', DEFAULTS.aiRatePerMinute, 1, 1000),
       baseUrl: DEFAULTS.aiBaseUrl,
+      historyTurns: intFrom(env, 'KABIN_AI_HISTORY_TURNS', DEFAULTS.aiHistoryTurns, 0, 20),
+      historyTtlMin: intFrom(env, 'KABIN_AI_HISTORY_TTL_MIN', DEFAULTS.aiHistoryTtlMin, 1, 1440),
+      relayTtlS: intFrom(env, 'KABIN_RELAY_TTL_S', DEFAULTS.relayTtlS, 10, 3600),
+      relayPerMinute: intFrom(env, 'KABIN_RELAY_PER_MIN', DEFAULTS.relayPerMinute, 1, 1000),
     },
   };
 }

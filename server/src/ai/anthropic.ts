@@ -1,7 +1,5 @@
-import type { AssistantRequest } from '../../../src/shared/api.js';
 import type { AiConfig } from '../config.js';
-import { AiError, type AiProvider } from './provider.js';
-import { buildUserMessage, SYSTEM_PROMPT } from './prompt.js';
+import { AiError, type AiPrompt, type AiProvider } from './provider.js';
 
 /**
  * Anthropic Messages API sağlayıcısı (yerleşik fetch; ek paket yok).
@@ -29,17 +27,17 @@ export class AnthropicProvider implements AiProvider {
   ) {}
 
   /** API'ye gönderilen gövde (testler biçimi doğrular). */
-  buildBody(req: AssistantRequest): Record<string, unknown> {
+  buildBody(prompt: AiPrompt): Record<string, unknown> {
     return {
       model: this.cfg.model,
       max_tokens: this.cfg.maxTokens,
-      system: SYSTEM_PROMPT,
+      system: prompt.system,
       output_config: { effort: EFFORT },
-      messages: [{ role: 'user', content: buildUserMessage(req) }],
+      messages: prompt.messages.map((m) => ({ role: m.role, content: m.content })),
     };
   }
 
-  async complete(req: AssistantRequest, signal: AbortSignal): Promise<string> {
+  async complete(prompt: AiPrompt, signal: AbortSignal): Promise<string> {
     const res = await this.fetchImpl(`${this.cfg.baseUrl}/v1/messages`, {
       method: 'POST',
       headers: {
@@ -47,7 +45,7 @@ export class AnthropicProvider implements AiProvider {
         'x-api-key': this.cfg.apiKey,
         'anthropic-version': ANTHROPIC_VERSION,
       },
-      body: JSON.stringify(this.buildBody(req)),
+      body: JSON.stringify(this.buildBody(prompt)),
       signal,
     });
 

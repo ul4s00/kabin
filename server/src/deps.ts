@@ -1,6 +1,8 @@
 import { AnthropicProvider } from './ai/anthropic.js';
+import { ChatHistory } from './ai/history.js';
 import type { AiProvider } from './ai/provider.js';
 import { RateLimiter } from './ai/rateLimit.js';
+import { RelayQueue } from './ai/relay.js';
 import { AssistantService } from './ai/service.js';
 import { DeviceTokens } from './auth.js';
 import type { ServerConfig } from './config.js';
@@ -14,6 +16,13 @@ export function buildDeps(config: ServerConfig, log: Logger, provider?: AiProvid
   const ai = config.ai;
   const chosen = provider !== undefined ? provider
     : ai.apiKey ? new AnthropicProvider({ ...ai, apiKey: ai.apiKey }) : null;
-  const assistant = new AssistantService(chosen, new RateLimiter(ai.ratePerMinute, now), ai.timeoutMs, log);
-  return { config, db, tokens: new DeviceTokens(db, now), assistant, log, now };
+  const history = new ChatHistory(db, ai.historyTurns, ai.historyTtlMin, now);
+  const assistant = new AssistantService({
+    provider: chosen, limiter: new RateLimiter(ai.ratePerMinute, now), timeoutMs: ai.timeoutMs, log, db, history, now,
+  });
+  const relay = new RelayQueue(db, ai.relayTtlS * 1000, now);
+  return {
+    config, db, tokens: new DeviceTokens(db, now), assistant, relay,
+    relayLimiter: new RateLimiter(ai.relayPerMinute, now), log, now,
+  };
 }
