@@ -43,8 +43,8 @@ function locationRow(app: KabinApp, set: (p: Partial<Settings>) => void): HTMLEl
     if (!loc) { app.toast('Ünite konumu henüz bilinmiyor.', 'warn'); return; }
     set({ location: { lat: Math.round(loc.lat * 100) / 100, lon: Math.round(loc.lon * 100) / 100 } });
   }), { icon: 'pin', cls: 'ghost' }) : null;
-  return h('div', { class: 'set-row needs-parked' },
-    h('div', {}, h('div', { text: 'Konum' }), h('div', { class: 'muted small', text: `${f2(lat)}, ${f2(lon)} · gün doğumu/batımı için` })),
+  return h('div', { class: 'set-row stack needs-parked' },
+    h('div', {}, h('div', { text: 'Konum' }), h('div', { class: 'muted small', text: `${f2(lat)}, ${f2(lon)} · gün doğumu/batımı için (enlem, boylam)` })),
     h('div', { class: 'row' }, latIn, lonIn, fromDevice, button('Kaydet', save, { cls: 'primary' })));
 }
 

@@ -37,7 +37,9 @@ export function tripChart(): { el: HTMLElement; render(trips: readonly TripRecor
     const avg = values.reduce((a, b) => a + b, 0) / values.length;
     const top = Math.max(...values) * HEADROOM;
     plot.style.gridTemplateColumns = `repeat(${CHART_TRIPS}, minmax(0, 1fr))`;
-    plot.replaceChildren(...last.map((t, i) => {
+    // Az yolculuk varsa çubuklar sağa (en yeni tarafa) yaslanır
+    const blanks = Array.from({ length: CHART_TRIPS - last.length }, () => h('div', { class: 'tc-col blank' }, h('div', { class: 'tc-cell' }), h('span', { class: 'tc-date' })));
+    plot.replaceChildren(...blanks, ...last.map((t, i) => {
       const v = t.avgL100;
       const pct = v === null ? 0 : (v / top) * 100;
       const bar = h('div', { class: 'tc-bar', attrs: { style: `height:${pct.toFixed(1)}%` } });

@@ -200,8 +200,8 @@ export class SyncService {
   }
 
   private async checkUpdate(now: number): Promise<void> {
-    const last = this.d.kv.get<number>('sync.update.lastCheck', 0);
-    if (now - last < SYNC.updateEveryMs) return;
+    const last = this.d.kv.get<number | null>('sync.update.lastCheck', null);
+    if (last !== null && now - last < SYNC.updateEveryMs) return;
     const u = await this.d.client.webUpdate();
     this.d.kv.set('sync.update.lastCheck', now);
     if (!u || typeof u.version !== 'string') return;
