@@ -119,15 +119,6 @@ export class KabinApp {
   // ---- Sunucu ----
   deviceToken(): string { return this.kv.get<string>('device.token', ''); }
 
-  /** Sunucu adresi + cihaz jetonu (yalnızca park hâlinde, ayarlardan). */
-  setServer(url: string, token: string): void {
-    const first = !this.sync.configured;
-    this.kv.set('device.token', token.trim());
-    this.updateSettings({ serverUrl: url.trim().replace(/\/+$/, '') });
-    if (first && this.sync.configured) this.sync.backfill(this.trips.list(this.origin));
-    this.sync.configChanged();
-  }
-
   get driving(): boolean { return this.guard.driving; }
   get night(): boolean { return isNight(this.settings, new Date(), this.nativeNight); }
 

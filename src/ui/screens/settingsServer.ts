@@ -1,4 +1,5 @@
 import { ApiFailure, failureText } from '../../sync/ServerClient';
+import { applyServerSettings } from '../appSync';
 import { button, h, setAttr, setText } from '../dom';
 import type { ChangeKind, KabinApp } from '../KabinApp';
 import { syncDetailText } from '../syncText';
@@ -15,12 +16,12 @@ export function serverCard(app: KabinApp): { el: HTMLElement; update(kind: Chang
   const result = h('div', { class: 'muted small' });
 
   const save = app.parkedOnly(() => {
-    app.setServer(url.value, token.value);
+    applyServerSettings(app, url.value, token.value);
     app.toast(app.sync.configured ? 'Sunucu ayarları kaydedildi.' : 'Sunucu kapatıldı; yalnızca cihazdaki asistan çalışır.');
   });
 
   const test = app.parkedOnly(() => {
-    if (url.value.trim() !== app.settings.serverUrl || token.value.trim() !== app.deviceToken()) app.setServer(url.value, token.value);
+    if (url.value.trim() !== app.settings.serverUrl || token.value.trim() !== app.deviceToken()) applyServerSettings(app, url.value, token.value);
     if (!app.sync.configured) { setText(result, 'Önce adres ve jetonu gir.'); return; }
     setText(result, 'Deneniyor…');
     app.sync.testConnection().then(

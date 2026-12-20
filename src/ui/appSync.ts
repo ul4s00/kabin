@@ -51,3 +51,12 @@ export function createSync(app: KabinApp): SyncService {
     appVersion: __APP_VERSION__,
   });
 }
+
+/** Sunucu adresi + cihaz jetonu (yalnızca park hâlinde, ayarlardan). İlk kurulumda geçmiş de gönderilir. */
+export function applyServerSettings(app: KabinApp, url: string, token: string): void {
+  const first = !app.sync.configured;
+  app.kv.set('device.token', token.trim());
+  app.updateSettings({ serverUrl: url.trim().replace(/\/+$/, '') });
+  if (first && app.sync.configured) app.sync.backfill(app.trips.list(app.origin));
+  app.sync.configChanged();
+}
