@@ -17,7 +17,7 @@ function niceMax(x: number): number {
 }
 
 function caption(t: TripRecord): string {
-  const v = t.avgL100 === null ? 'tüketim ölçülemedi' : `${f1(t.avgL100)} L/100 km`;
+  const v = t.avgL100 === null ? 'tüketim yok' : `${f1(t.avgL100)} L/100`;
   return `${dayTime(t.startedAt)} · ${f1(t.distanceKm)} km · ${v}`;
 }
 
@@ -48,8 +48,7 @@ export function tripChart(trips: readonly TripRecord[], avgL100: number | null):
   }
   if (avgL100 !== null) {
     const top = 100 - (avgL100 / max) * 100;
-    plot.append(h('div', { class: 'avg-line', attrs: { style: `top:${top}%`, 'aria-hidden': 'true' } },
-      h('span', { text: `ort. ${f1(avgL100)}` })));
+    plot.append(h('div', { class: 'avg-line', attrs: { style: `top:${top}%`, 'aria-hidden': 'true' } }));
   }
   const first = list[0];
   const last = list[list.length - 1];
@@ -60,5 +59,7 @@ export function tripChart(trips: readonly TripRecord[], avgL100: number | null):
     h('div', { class: 'chart-x', attrs: { 'aria-hidden': 'true' } },
       h('span', { text: first ? dayShort(first.startedAt) : '' }),
       h('span', { text: last ? 'son' : '' })),
-    cap);
+    h('div', { class: 'chart-foot' },
+      cap,
+      avgL100 !== null ? h('span', { class: 'legend' }, h('i', { attrs: { 'aria-hidden': 'true' } }), h('span', { text: `ortalama ${f1(avgL100)}` })) : null));
 }

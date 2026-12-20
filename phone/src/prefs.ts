@@ -15,7 +15,7 @@ const KEY = `${KEY_PREFIX}prefs`;
 
 export function defaultPrefs(): Prefs {
   // PWA sunucunun /app/ yolundan açılıyorsa sunucu adresi aynı köken olur.
-  const sameOrigin = typeof location !== 'undefined' && location.pathname.startsWith('/app/') && location.protocol.startsWith('http')
+  const sameOrigin = import.meta.env.PROD && typeof location !== 'undefined' && location.pathname.startsWith('/app/') && location.protocol.startsWith('http')
     ? location.origin : '';
   return { baseUrl: sameOrigin, token: '', deviceName: null, origin: 'auto' };
 }

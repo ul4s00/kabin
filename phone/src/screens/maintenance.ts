@@ -70,8 +70,9 @@ export function renderMaintenance(ctx: Ctx): HTMLElement {
   const infos = m.items.map((it) => dueInfo(it, odo, ctx.now)).sort((a, b) => RANK[a.state] - RANK[b.state]);
   const count = (s: DueState) => infos.filter((i) => i.state === s).length;
   const summary = h('div', { class: 'mt-sum' });
+  const SUM: Record<'due' | 'soon' | 'ok', string> = { due: 'Gecikmiş', soon: 'Yaklaşan', ok: 'Tamam' };
   for (const s of ['due', 'soon', 'ok'] as const) {
-    summary.append(h('div', { class: `mt-sum-i t-${STATE[s].tone}` }, h('span', { class: 'num', text: String(count(s)) }), h('span', { text: STATE[s].text })));
+    summary.append(h('div', { class: `mt-sum-i t-${STATE[s].tone}` }, h('span', { class: 'num', text: String(count(s)) }), h('span', { text: SUM[s] })));
   }
   root.append(
     card('odo-card',

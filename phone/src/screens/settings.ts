@@ -29,7 +29,7 @@ function pairCard(ctx: Ctx): HTMLElement {
   url.addEventListener('input', () => { d.url = url.value; });
   const token = h('input', { class: 'input', attrs: { type: showToken ? 'text' : 'password', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', autocomplete: 'off', placeholder: 'Cihaz jetonu', value: d.token, 'aria-label': 'Cihaz jetonu' } });
   token.addEventListener('input', () => { d.token = token.value; });
-  const eye = btn('', () => { showToken = !showToken; ctx.rerender(); }, { icon: showToken ? 'hide' : 'lock', cls: 'icon-btn', label: showToken ? 'Jetonu gizle' : 'Jetonu göster' });
+  const eye = btn('', () => { showToken = !showToken; ctx.rerender(); }, { icon: showToken ? 'hide' : 'eye', cls: 'icon-btn', label: showToken ? 'Jetonu gizle' : 'Jetonu göster' });
 
   const tryIt = async () => {
     test = { busy: true, ok: null, error: null }; ctx.rerender();

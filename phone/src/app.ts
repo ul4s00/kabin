@@ -41,7 +41,7 @@ export class App implements Ctx {
     if (originOverride) this.prefs = { ...this.prefs, origin: originOverride };
     this.backend = this.makeBackend();
     this.refreshBtn = h('button', { class: 'icon-btn', attrs: { type: 'button', 'aria-label': 'Yenile' }, on: { click: () => void this.refresh() } }, icon('refresh'));
-    const top = h('div', { class: 'topbar' }, this.fresh, h('div', { class: 'top-right' }, this.chips, this.refreshBtn));
+    const top = h('div', { class: 'topbar' }, this.fresh, this.refreshBtn);
     const nav = h('nav', { class: 'tabbar', attrs: { 'aria-label': 'Bölümler' } });
     for (const t of TABS) {
       const b = h('button', { class: 'tab', attrs: { type: 'button', 'aria-label': t.label }, on: { click: () => this.go(t.id) } },
@@ -97,6 +97,7 @@ export class App implements Ctx {
     const el = RENDER[this.tab](this);
     if (enter) el.classList.add('enter');
     this.view.replaceChildren(el);
+    el.querySelector('.page-head')?.prepend(this.chips);
     this.renderTop();
   }
 

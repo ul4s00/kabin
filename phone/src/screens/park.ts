@@ -17,15 +17,20 @@ type Flow =
 let flow: Flow = { stage: 'idle' };
 let locatingDistance = false;
 
-function meta(label: string, value: string): HTMLElement {
-  return h('div', { class: 'meta' }, h('span', { class: 'lbl', text: label }), h('span', { class: 'meta-v', text: value }));
+function capitalize(t: string): string {
+  return t.charAt(0).toLocaleUpperCase('tr-TR') + t.slice(1);
+}
+
+function meta(label: string, value: string, wide = false): HTMLElement {
+  return h('div', { class: wide ? 'meta wide' : 'meta' }, h('span', { class: 'lbl', text: label }), h('span', { class: 'meta-v', text: value }));
 }
 
 function distanceBlock(ctx: Ctx, p: ParkLocation): HTMLElement {
   const me = ctx.phonePos;
   if (!me) {
     return h('div', { class: 'pk-dist' },
-      h('p', { class: 'muted', text: 'Konumunu paylaşırsan araca uzaklığı ve yönü gösteririm.' }),
+      h('div', { class: 'pk-when', text: `${relativeTime(p.at, ctx.now)} park edildi` }),
+      h('p', { class: 'muted', text: 'Konumunu paylaşırsan uzaklığı ve yönü gösteririm.' }),
       btn(locatingDistance ? 'Konum alınıyor…' : 'Uzaklığı göster', () => {
         locatingDistance = true; ctx.rerender();
         ctx.locate().catch((e: Error) => toast(e.message, 'warn')).finally(() => { locatingDistance = false; ctx.rerender(); });
@@ -34,23 +39,26 @@ function distanceBlock(ctx: Ctx, p: ParkLocation): HTMLElement {
   const d = distanceM(me, p);
   const mins = Math.max(1, Math.round(d / WALK_MS / 60));
   return h('div', { class: 'pk-dist' },
+    h('span', { class: 'lbl', text: 'Araca uzaklık' }),
     bigValue(...distanceParts(d)),
-    h('p', { class: 'muted', text: d < 30 ? 'Aracın hemen yakınındasın' : `${compassName(bearingDeg(me, p))} yönünde · yürüyerek ~${mins} dk` }));
+    h('p', { class: 'pk-dir', text: d < 30 ? 'Hemen yakınında' : capitalize(`${compassName(bearingDeg(me, p))} yönünde`) }),
+    d < 30 ? null : h('p', { class: 'muted small', text: `yürüyerek ~${mins} dk` }));
 }
 
 function heroCard(ctx: Ctx, p: ParkLocation): HTMLElement {
   return card('park-hero',
-    h('div', { class: 'pk-visual' }, parkVisual(p, ctx.phonePos, p.accuracyM)),
-    distanceBlock(ctx, p),
+    h('div', { class: 'pk-top' },
+      h('div', { class: 'pk-visual' }, parkVisual(p, ctx.phonePos, p.accuracyM)),
+      distanceBlock(ctx, p)),
+    h('div', { class: 'actions' },
+      linkBtn('Apple Haritalar’da yol tarifi', appleMapsUrl(p), { icon: 'walk', cls: 'primary block' }),
+      linkBtn('Google Haritalar', googleMapsUrl(p), { icon: 'external', cls: 'secondary block' })),
     h('div', { class: 'metas' },
       meta('Park edildi', `${hhmm(p.at)} · ${relativeTime(p.at, ctx.now)}`),
       meta('Kaynak', SOURCE[p.source]),
       meta('Doğruluk', p.accuracyM !== null ? `±${Math.round(p.accuracyM)} m` : 'Bilinmiyor'),
-      meta('Koordinat', coordsText(p))),
-    p.note ? h('p', { class: 'pk-note', text: p.note }) : null,
-    h('div', { class: 'actions' },
-      linkBtn('Apple Haritalar’da yol tarifi', appleMapsUrl(p), { icon: 'walk', cls: 'primary block' }),
-      linkBtn('Google Haritalar', googleMapsUrl(p), { icon: 'external', cls: 'secondary block' })));
+      meta('Koordinat', coordsText(p), true)),
+    p.note ? h('p', { class: 'pk-note', text: p.note }) : null);
 }
 
 function parkHereCard(ctx: Ctx): HTMLElement {

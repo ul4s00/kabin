@@ -39,8 +39,15 @@ function metric(label: string, ic: Parameters<typeof icon>[0], value: string, un
   return h('div', { class: 'metric' },
     h('div', { class: 'metric-head' }, icon(ic, 'ico sm'), h('span', { text: label })),
     h('div', { class: 'metric-val' }, h('span', { class: 'num', text: value }), h('span', { class: 'u', text: unit })),
-    extra ?? null,
+    extra ?? h('div', { class: 'scale blank', attrs: { 'aria-hidden': 'true' } }),
     h('div', { class: `metric-state t-${state.tone}` }, dot(state.tone), h('span', { text: state.text })));
+}
+
+function counter(label: string, ic: Parameters<typeof icon>[0], n: number, tone: Tone): HTMLElement {
+  return h('div', { class: `counter${n ? '' : ' zero'}` },
+    h('span', { class: `counter-ico t-${n ? tone : 'ok'}` }, icon(n ? ic : 'check', 'ico sm')),
+    h('span', { class: 'counter-lbl', text: label }),
+    h('span', { class: 'num', text: n ? String(n) : 'Yok' }));
 }
 
 function coolantBar(c: number | null): HTMLElement {
@@ -119,9 +126,10 @@ export function renderStatus(ctx: Ctx): HTMLElement {
     hero(s, ctx.now),
     h('div', { class: 'grid2' },
       metric('Motor suyu', 'thermo', f0(s.coolantC), '°C', coolantState(s.coolantC), coolantBar(s.coolantC)),
-      metric('Akü', 'battery', f2(s.batteryV), 'V', batteryState(s.batteryV, running)),
-      metric('Uyarı', 'warn', String(s.alerts.length), '', { text: s.alerts.length ? 'Aşağıda' : 'Yok', tone: alertTone }),
-      metric('Arıza kodu', 'wrench', String(s.dtcs.length), '', { text: s.dtcs.length ? 'Kayıtlı' : 'Temiz', tone: dtcTone })),
+      metric('Akü', 'battery', f2(s.batteryV), 'V', batteryState(s.batteryV, running))),
+    h('div', { class: 'grid2' },
+      counter('Uyarı', 'warn', s.alerts.length, alertTone),
+      counter('Arıza kodu', 'wrench', s.dtcs.length, dtcTone)),
   );
   if (s.trip) root.append(tripCard(s.trip));
   const a = alertsCard(s); if (a) root.append(a);

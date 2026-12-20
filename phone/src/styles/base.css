@@ -103,7 +103,8 @@ button { -webkit-appearance: none; appearance: none; }
 .fresh span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fresh.offline { color: var(--warn); }
 .top-right { display: flex; align-items: center; gap: 6px; flex: none; }
-.chips { display: flex; gap: 6px; }
+.chips { float: right; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 12px 0 0 8px; max-width: 55%; }
+.chips:empty { display: none; }
 
 .view {
   padding: 0 max(16px, env(safe-area-inset-right)) calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 28px) max(16px, env(safe-area-inset-left));
