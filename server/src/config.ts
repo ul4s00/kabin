@@ -33,7 +33,7 @@ export const DEFAULTS = {
   dataDir: './data',
   phoneDir: './dist-phone',
   bodyLimitBytes: 256 * 1024,
-  corsOrigins: ['https://appassets.androidplatform.net', 'http://localhost:5180'],
+  corsOrigins: ['https://appassets.androidplatform.net', 'http://localhost:5180', 'http://localhost:5190'],
   aiModel: 'claude-haiku-5-5',
   aiMaxTokens: 1024,
   // İstemci (ServerProvider) 8 sn'de vazgeçiyor; sunucu ondan önce yanıt vermeli.

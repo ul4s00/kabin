@@ -6,7 +6,7 @@ describe('sunucu: ayarlar', () => {
     const c = loadConfig({}, '/srv/kabin');
     expect(c).toMatchObject({ port: 8787, host: '127.0.0.1', dataDir: '/srv/kabin/data', dbPath: '/srv/kabin/data/kabin.db',
       phoneDir: '/srv/kabin/dist-phone', releasesDir: '/srv/kabin/data/releases' });
-    expect(c.corsOrigins).toEqual(['https://appassets.androidplatform.net', 'http://localhost:5180']);
+    expect(c.corsOrigins).toEqual(['https://appassets.androidplatform.net', 'http://localhost:5180', 'http://localhost:5190']);
     expect(c.ai).toMatchObject({ apiKey: null, model: 'claude-haiku-5-5', maxTokens: 1024 });
   });
 

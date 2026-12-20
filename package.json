@@ -10,13 +10,16 @@
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run server:typecheck && npm run test && npm run build && npm run server:build",
+    "check": "npm run typecheck && npm run server:typecheck && npm run test && npm run build && npm run phone:build && npm run server:build",
     "server:build": "tsc -p server/tsconfig.json",
     "server:typecheck": "tsc -p server/tsconfig.test.json",
     "server:start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=server/.env server/dist/server/src/main.js",
     "server:dev": "npm run server:build && node --disable-warning=ExperimentalWarning --env-file-if-exists=server/.env server/dist/server/src/main.js",
     "server:token": "node --disable-warning=ExperimentalWarning --env-file-if-exists=server/.env server/dist/server/src/cli/token.js",
-    "server:backup": "node --disable-warning=ExperimentalWarning --env-file-if-exists=server/.env server/dist/server/src/cli/backup.js"
+    "server:backup": "node --disable-warning=ExperimentalWarning --env-file-if-exists=server/.env server/dist/server/src/cli/backup.js",
+    "phone:dev": "vite --host -c vite.phone.config.ts",
+    "phone:build": "vite build -c vite.phone.config.ts",
+    "phone:preview": "vite preview --host -c vite.phone.config.ts"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

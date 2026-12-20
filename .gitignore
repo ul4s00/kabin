@@ -6,3 +6,4 @@ data/
 server/dist
 .env
 server/.env
+dist-phone

@@ -23,7 +23,7 @@ Kurallar
 - Kimlik: `Authorization: Bearer <jeton>`; hatalı/iptal edilmiş jeton → 401 `{ error: "unauthorized" }`.
 - Gövde en fazla 256 KB; JSON değilse 400. Bilinmeyen alanlar yok sayılır, eksik/yanlış tipte zorunlu alan → 400 `{ error: "invalid", message }`.
 - `origin` her zaman `real` ya da `sim`; sunucu iki kaynağı ayrı tablolarda/sütunlarda tutar ve sorguda karıştırmaz.
-- CORS: izin verilen kökenler ayarla belirlenir (varsayılan: `https://appassets.androidplatform.net`, sunucunun kendi kökeni ve geliştirmede `http://localhost:5180`).
+- CORS: izin verilen kökenler ayarla belirlenir (varsayılan: `https://appassets.androidplatform.net`, sunucunun kendi kökeni ve geliştirmede `http://localhost:5180` (ünite) ve `http://localhost:5190` (telefon)).
 
 Uygulama ayrıntıları (sunucu: `server/src`)
 - Kim sütunu jetonun türüdür (`headunit` = ünite, `phone` = telefon, `shortcut` = kestirme); "cihaz" = herhangi bir geçerli jeton. Tür uymazsa 403 `{ error: "forbidden" }`.

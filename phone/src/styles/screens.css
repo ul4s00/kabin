@@ -1,0 +1,166 @@
+/* Ekranlara özgü düzenler: Durum, Park, Yolculuklar, Bakım, Ayarlar. */
+
+/* ---------- Durum ---------- */
+.sim-banner {
+  display: flex; gap: 12px; align-items: center;
+  padding: 14px 16px; border-radius: 16px;
+  color: var(--warn); border: 1.5px solid var(--warn);
+  background: rgba(240, 180, 74, 0.08);
+}
+.sim-banner .ico { width: 28px; height: 28px; }
+.sim-banner strong { display: block; font-size: 0.8rem; letter-spacing: 0.08em; }
+.sim-banner span { display: block; color: var(--text-2); font-size: 0.86rem; }
+
+.hero { padding: 20px; }
+.hero-top { display: flex; gap: 14px; align-items: center; }
+.hero-ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--surface-2); flex: none; }
+.hero-ico .ico { width: 30px; height: 30px; }
+.hero-ico.t-ok { background: var(--accent-soft); color: var(--accent); }
+.hero-text h2 { font-size: 1.3rem; font-weight: 720; letter-spacing: -0.02em; }
+.hero-text p { font-size: 0.88rem; margin-top: 2px; }
+.hero-fresh { display: flex; justify-content: space-between; align-items: flex-end; padding-top: 16px; margin-top: 16px !important; border-top: 0.5px solid var(--line); }
+.hero-fresh .right { text-align: right; }
+.fresh-big { display: flex; align-items: center; gap: 8px; font-size: 1.35rem; font-weight: 680; letter-spacing: -0.02em; margin-top: 2px; }
+.odo { margin-top: 2px; }
+.odo .num { font-size: 1.35rem; }
+.live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(76, 195, 138, 0.6); animation: live 1.8s ease-out infinite; }
+@keyframes live { to { box-shadow: 0 0 0 10px rgba(76, 195, 138, 0); } }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid2.tight { gap: 18px 12px; }
+.metric {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 16px; border-radius: var(--radius);
+  background: var(--surface); border: 0.5px solid var(--line); box-shadow: var(--card-shadow);
+  min-height: 150px;
+}
+.metric-head { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.metric-val { display: flex; align-items: baseline; margin-top: auto; }
+.metric-val .num { font-size: 2.3rem; line-height: 1; }
+.metric-state { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 650; }
+.metric-state.t-muted { color: var(--muted); }
+
+.scale { position: relative; height: 5px; border-radius: 3px; background: var(--surface-3); }
+.scale-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); }
+.scale-mark { position: absolute; top: -3px; width: 2px; height: 11px; border-radius: 1px; background: var(--line-strong); }
+
+.stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat .num { font-size: 1.6rem; line-height: 1.15; }
+.stat .lbl { display: block; margin-bottom: 2px; }
+.trip-live { border-color: var(--accent-soft); background: linear-gradient(160deg, var(--accent-soft), transparent 60%), var(--surface); }
+
+.dtc .code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-weight: 700; font-size: 0.9rem; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); }
+.note { padding-top: 4px; padding-bottom: 10px; }
+
+/* ---------- Park ---------- */
+.park-hero { padding: 20px; }
+.pk-visual { display: grid; place-items: center; margin: -4px 0 -6px; }
+.pv { width: min(250px, 72vw); height: auto; overflow: visible; }
+.pv-rings circle { fill: none; stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 5; }
+.pv-rings circle:last-child { stroke-dasharray: none; stroke: var(--line); }
+.pv-north { fill: var(--accent); }
+.pv-n { fill: var(--muted); font-size: 11px; font-weight: 700; }
+.pv-line { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 1 6; stroke-linecap: round; }
+.pv-me { fill: var(--accent); stroke: var(--surface); stroke-width: 3; }
+.pv-me-halo { fill: var(--accent-soft); }
+.pv-car-bg { fill: var(--text); stroke: var(--surface); stroke-width: 3; }
+.pv-car-p { fill: var(--surface); font-size: 17px; font-weight: 800; }
+.pv-acc { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; stroke-opacity: 0.4; }
+.pv-pulse { fill: none; stroke: var(--accent); stroke-width: 1.5; transform-origin: center; animation: pv-pulse 2.4s ease-out infinite; }
+@keyframes pv-pulse { from { transform: scale(1); opacity: 0.6; } to { transform: scale(2.2); opacity: 0; } }
+
+.pk-dist { text-align: center; }
+.pk-dist .big { justify-content: center; }
+.pk-dist p { margin-top: 6px; font-size: 0.92rem; }
+.pk-dist .btn { margin-top: 12px; }
+.metas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; padding-top: 16px; margin-top: 16px !important; border-top: 0.5px solid var(--line); }
+.meta .lbl { display: block; }
+.meta-v { display: block; font-weight: 600; font-size: 0.92rem; margin-top: 2px; }
+.pk-note { color: var(--text-2); font-size: 0.9rem; }
+.actions { display: grid; gap: 10px; padding-top: 4px; }
+.ph-body > * + * { margin-top: 12px; }
+.row2 { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+
+/* ---------- Yolculuklar ---------- */
+.totals { padding: 18px 20px; }
+.chart { --plot-h: 150px; }
+.chart-body { display: grid; grid-template-columns: 26px 1fr; gap: 6px; }
+.chart-y { display: flex; flex-direction: column; justify-content: space-between; height: var(--plot-h); font-size: 0.68rem; color: var(--muted); text-align: right; margin-top: -0.4em; margin-bottom: -0.4em; }
+.chart-plot {
+  position: relative; display: flex; align-items: flex-end; gap: 2px; height: var(--plot-h);
+  border-bottom: 1px solid var(--line-strong);
+  background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 50%;
+}
+.bar-col { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.bar { display: block; width: 100%; max-width: 18px; border-radius: 4px 4px 0 0; background: var(--accent); opacity: 0.42; transition: opacity 0.2s, height 0.4s var(--ease); }
+.bar-col.sel .bar { opacity: 1; }
+.bar-col.na .bar { background: var(--muted); }
+.avg-line { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--text-2); pointer-events: none; opacity: 0.7; }
+.avg-line span { position: absolute; right: 0; top: -1.45em; font-size: 0.68rem; font-weight: 700; color: var(--text-2); background: var(--surface); padding: 0 4px; border-radius: 4px; }
+.chart-x { display: flex; justify-content: space-between; margin: 6px 0 0 32px; font-size: 0.7rem; color: var(--muted); }
+.chart-cap { margin-top: 10px; font-size: 0.86rem; font-weight: 600; color: var(--text-2); }
+
+.groups .group-h { font-size: 0.76rem; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; padding: 14px 0 2px; }
+.groups .group-h:first-child { padding-top: 0; }
+.trip-time { font-weight: 600; }
+.trip-km { text-align: right; flex: none; }
+.trip-km .num { font-size: 1.25rem; }
+
+/* ---------- Bakım ---------- */
+.odo-row { display: flex; align-items: center; justify-content: space-between; }
+.odo-ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--accent-soft); color: var(--accent); }
+.odo-ico .ico { width: 28px; height: 28px; }
+.mt-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mt-sum-i { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); font-size: 0.76rem; font-weight: 600; }
+.mt-sum-i .num { font-size: 1.4rem; color: var(--text); }
+.mt-list { display: grid; gap: 10px; }
+.mt-item { padding: 16px 18px; border-radius: var(--radius); background: var(--surface); border: 0.5px solid var(--line); box-shadow: var(--card-shadow); }
+.mt-item > * + * { margin-top: 8px; }
+.mt-item.s-due { border-color: var(--crit); }
+.mt-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.mt-top h3 { font-size: 1rem; font-weight: 650; }
+.mt-left { font-size: 0.95rem; font-weight: 600; color: var(--text-2); }
+.mt-item.s-unknown .mt-left { color: var(--muted); font-weight: 500; font-size: 0.86rem; }
+.mt-meta { display: flex; justify-content: space-between; gap: 8px; }
+
+/* ---------- Ayarlar ---------- */
+.pair-status { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.pair-status .dot.t-ok { box-shadow: 0 0 0 4px rgba(76, 195, 138, 0.18); }
+.result { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; }
+.settings .danger { margin-top: 22px; }
+
+@media (max-width: 350px) {
+  .big-num { font-size: 2.4rem; }
+  .metric-val .num { font-size: 1.9rem; }
+}
+
+/* ---------- İnce ayarlar (1. tasarım turu) ---------- */
+.scale.blank { visibility: hidden; }
+.counter {
+  display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 12px 14px;
+  border-radius: 16px; background: var(--surface); border: 0.5px solid var(--line); box-shadow: var(--card-shadow);
+}
+.counter-ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--surface-2); flex: none; }
+.counter-lbl { flex: 1; font-size: 0.84rem; font-weight: 600; color: var(--text-2); }
+.counter .num { font-size: 1.3rem; }
+.counter.zero .num { font-size: 0.86rem; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+.metric { min-height: 0; }
+.metric-val { margin-top: 6px; }
+.meta.wide { grid-column: 1 / -1; }
+.chart-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.chart-foot .chart-cap { margin-top: 0; }
+.legend { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+.legend i { width: 16px; border-top: 1.5px dashed var(--text-2); }
+.mt-meta { flex-direction: column; gap: 2px; }
+.pk-top { display: grid; grid-template-columns: 46% 1fr; align-items: center; gap: 12px; }
+.pk-top .pk-visual { margin: -6px 0; }
+.pk-top .pv { width: 100%; }
+.pk-top .pk-dist { text-align: left; }
+.pk-top .pk-dist .big { justify-content: flex-start; }
+.pk-top .big-num { font-size: 2.6rem; }
+.pk-dir { font-weight: 650; margin-top: 4px !important; }
+.pk-when { font-weight: 650; }
+.park-hero .actions { margin-top: 18px; }
+.counter { gap: 8px; padding: 12px; }
+.counter-ico { width: 28px; height: 28px; border-radius: 9px; }
+.counter-lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.8rem; }

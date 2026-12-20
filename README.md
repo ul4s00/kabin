@@ -17,6 +17,18 @@ Adres seçenekleri: `?skipboot` · `?scenario=idle|city|highway|mixed|overheat` 
 
 Sağ üstteki **SİMÜLASYON** etiketine dokununca senaryo, zaman hızı (1×/5×/20×), kontak ve sanal arıza paneli açılır.
 
+## iPhone eşlik uygulaması (PWA)
+`phone/` klasöründe; sunucu bunu `/app/` altında yayınlar. Araçla doğrudan konuşmaz, sunucudaki
+verileri gösterir: **Durum**, **Park** (yön/uzaklık, Apple/Google Haritalar, "Buraya park ettim"),
+**Yolculuklar** (tüketim grafiği), **Bakım**, **Ayarlar** (eşleştirme, veri kaynağı).
+```bash
+npm run phone:dev     # http://localhost:5190/app/?demo  (sunucusuz örnek veri)
+npm run phone:build   # dist-phone/ → sunucunun /app/ klasörü
+node scripts/phone-smoke.cjs http://localhost:5190/app/   # iPhone 12, açık/koyu ekran görüntüleri
+node scripts/phone-icons.cjs                              # simge PNG'lerini SVG'den üret
+```
+Kurulum ve Kestirmeler ile otomatik park konumu: [docs/IPHONE_KESTIRME.md](docs/IPHONE_KESTIRME.md).
+
 ## Ne var
 - **Ana ekran:** hız/devir, döndürülebilir 3B araç, medya, navigasyon kısayolları, motor ve yolculuk kartları. *Düzenle* ile sıralama/gizleme (yalnızca park hâlinde).
 - **Araç:** sürükleyerek döndürülen 3B araç üzerinde canlı sensör etiketleri, devir/hız göstergeleri, tüm sensörler (desteklenmeyenler açıkça belirtilir).
