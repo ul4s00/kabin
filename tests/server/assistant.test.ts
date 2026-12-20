@@ -82,10 +82,10 @@ describe('sunucu: /v1/assistant', () => {
   });
 
   it('KABIN_AI_MODEL ve KABIN_AI_MAX_TOKENS ayarları kullanılır', async () => {
-    const { calls, server } = await withProvider(okReply('Tamam.'), { KABIN_AI_MODEL: 'claude-sonnet-5-5', KABIN_AI_MAX_TOKENS: '300' });
+    const { calls, server } = await withProvider(okReply('Tamam.'), { KABIN_AI_MODEL: 'deneme-modeli', KABIN_AI_MAX_TOKENS: '300' });
     await fetch(`${server.base}/v1/assistant`, jsonInit('POST', server.token('phone'), { ...ask, driving: false, vehicle: null, memory: {} }));
     const body = JSON.parse(String(calls[0].init.body)) as Record<string, unknown>;
-    expect(body).toMatchObject({ model: 'claude-sonnet-5-5', max_tokens: 300 });
+    expect(body).toMatchObject({ model: 'deneme-modeli', max_tokens: 300 });
     const content = (body.messages as { content: string }[])[0].content;
     expect(content).toContain('park hâlinde');
     expect(content).not.toContain('<arac');
