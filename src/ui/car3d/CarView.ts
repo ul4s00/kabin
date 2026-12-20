@@ -212,7 +212,20 @@ export class CarView {
   }
 
   /** Ölçek: aracın kartı dolduracağı büyüklük (px/m · uzaklık). */
-  private focal(): number { return (Math.min(this.w, this.h * 1.9) * 0.95 * this.zoom * CAM_DIST) / 4.6; }
+  private focal(): number { return (Math.min(this.w - this.labelReserve(), this.h * 1.9) * 0.95 * this.zoom * CAM_DIST) / 4.6; }
+
+  /** Etiket yazı boyu: drawLabels ve yer ayırma aynı ölçüyü kullanır. */
+  private labelFontPx(): number { return Math.max(12, Math.round(Math.min(this.h * 0.034, this.w * 0.026))); }
+
+  /**
+   * Etiket sütunları için yatayda ayrılan toplam genişlik: araç iki sütunun
+   * arasına sığacak kadar küçülür, burnu ya da arkası etiketlerin altında kalmaz.
+   */
+  private labelReserve(): number {
+    if (!this.showLabels || this.labels.length === 0) return 0;
+    const fontPx = this.labelFontPx();
+    return Math.min(this.w * 0.4, 2 * fontPx * 6.4);
+  }
 
   /** Tek nokta izdüşümü (etiketler ve gölge için; kare başına birkaç kez). */
   private project(p: Vec3, cy: number, sy: number, cp: number, sp: number): [number, number, number] {
@@ -313,7 +326,7 @@ export class CarView {
    */
   private drawLabels(cy: number, sy: number, cp: number, sp: number): void {
     const { ctx, palette: pal } = this;
-    const fontPx = Math.max(12, Math.round(Math.min(this.h * 0.034, this.w * 0.026)));
+    const fontPx = this.labelFontPx();
     const boxH = Math.round(fontPx * 2.5);
     const gap = Math.round(fontPx * 0.6);
     const margin = Math.round(fontPx * 0.9);

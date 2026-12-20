@@ -23,7 +23,7 @@ const ROWS: Row[] = [
 
 /** Etkileşimli 3B araç + göstergeler + tüm sensörler (desteklenmeyen "—"). */
 export const vehicleScreen: ScreenFactory = (app) => {
-  const view = new CarView(carPalette(app), { labels: true, zoom: 0.86 });
+  const view = new CarView(carPalette(app), { labels: true, zoom: 1 });
   view.autoRotate = !app.settings.reduceMotion;
   const rpm = new Gauge({ min: 0, max: VEHICLE.maxRpm, redFrom: VEHICLE.redlineRpm, label: 'Devir', unit: 'd/dk', format: (v) => f0(v === null ? null : Math.round(v / 10) * 10) }, gaugeColors());
   const speed = new Gauge({ min: 0, max: 200, label: 'Hız', unit: 'km/s', format: (v) => f0(v) }, gaugeColors());
