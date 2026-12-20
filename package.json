@@ -10,7 +10,10 @@
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run test && npm run build"
+    "check": "npm run typecheck && npm run test && npm run build && npm run phone:build",
+    "phone:dev": "vite --host -c vite.phone.config.ts",
+    "phone:build": "vite build -c vite.phone.config.ts",
+    "phone:preview": "vite preview --host -c vite.phone.config.ts"
   },
   "devDependencies": {
     "typescript": "^5.9.3",
