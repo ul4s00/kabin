@@ -161,3 +161,6 @@
 .pk-dir { font-weight: 650; margin-top: 4px !important; }
 .pk-when { font-weight: 650; }
 .park-hero .actions { margin-top: 18px; }
+.counter { gap: 8px; padding: 12px; }
+.counter-ico { width: 28px; height: 28px; border-radius: 9px; }
+.counter-lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.8rem; }

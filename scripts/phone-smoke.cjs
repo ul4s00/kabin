@@ -76,6 +76,55 @@ const TABS = ['status', 'park', 'trips', 'maintenance', 'settings'];
     await ctx.close();
   }
 
+  // Gerçek kip, sahte sunucu: eşleştir → veri → çevrimdışı etiketi → 401'de Ayarlar
+  {
+    const API = 'https://kabin.test:8787';
+    let mode = 'ok';
+    const ctx = await browser.newContext({ ...devices['iPhone 12'], colorScheme: 'dark' });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => fail(`[sunucu] pageerror: ${e.message}`));
+    const now = Date.now();
+    const bodies = {
+      '/v1/me': { id: 'p1', name: 'iPhone 12', kind: 'phone', createdAt: new Date(now).toISOString() },
+      '/v1/snapshot': { at: now - 60000, origin: 'real', connected: false, ignitionOn: false, odometerKm: 98000, alerts: [], dtcs: [], trip: null,
+        speedKmh: null, rpm: null, coolantC: 40, intakeC: null, batteryV: 12.5, engineLoadPct: null, throttlePct: null, mafGs: null, mapKpa: null, fuelRateLh: null },
+      '/v1/trips': { trips: [] },
+      '/v1/park': { lat: 41, lon: 29, accuracyM: 10, at: now - 600000, source: 'headunit' },
+      '/v1/park/history': { items: [] },
+    };
+    await page.route(`${API}/**`, (route) => {
+      const req = route.request();
+      const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST' };
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (mode === 'offline') return route.abort('internetdisconnected');
+      if (mode === 'unauth') return route.fulfill({ status: 401, headers: cors, contentType: 'application/json', body: '{"error":"unauthorized","message":"x"}' });
+      const path = new URL(req.url()).pathname;
+      if (path === '/v1/maintenance') return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{"error":"not_found","message":"yok"}' });
+      const body = bodies[path];
+      return route.fulfill({ status: body ? 200 : 404, headers: cors, contentType: 'application/json', body: JSON.stringify(body || {}) });
+    });
+    await page.goto(base);
+    await page.waitForSelector('.screen.settings');
+    await page.fill('.pair input[type="url"]', API);
+    await page.fill('.pair input[type="password"]', 'test-jetonu');
+    await page.click('.pair .btn.primary');
+    await page.waitForSelector('.pair .result.t-ok', { timeout: 5000 });
+    console.log('[sunucu] eşleştirme:', await page.textContent('.pair .result'));
+    await page.click('.tab[aria-label="Durum"]');
+    await page.waitForSelector('.hero');
+    console.log('[sunucu] durum:', await page.textContent('.hero-text h2'), '|', await page.textContent('.fresh'));
+    mode = 'offline';
+    await page.click('.topbar .icon-btn');
+    await page.waitForSelector('.fresh.offline', { timeout: 5000 });
+    console.log('[sunucu] çevrimdışı:', await page.textContent('.fresh'));
+    await page.screenshot({ path: `${out}offline-dark.png` });
+    mode = 'unauth';
+    await page.click('.topbar .icon-btn');
+    await page.waitForSelector('.screen.settings', { timeout: 5000 });
+    console.log('[sunucu] 401 sonrası ekran:', await page.textContent('.page-head h1'));
+    await ctx.close();
+  }
+
   // Eşleşmemiş gerçek kip: Ayarlar'a yönlenmeli, hata olmamalı
   const ctx = await browser.newContext({ ...devices['iPhone 12'], colorScheme: 'dark' });
   const page = await ctx.newPage();
