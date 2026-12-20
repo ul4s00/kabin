@@ -7,6 +7,7 @@ import { carPalette } from '../palette';
 import type { Shell } from '../Shell';
 import type { WidgetId } from '../settings';
 import { VEHICLE } from '../../core/config';
+import { SpeedTrace } from './SpeedTrace';
 
 export interface Widget {
   id: WidgetId;
@@ -42,7 +43,10 @@ function driveWidget(app: KabinApp): Widget {
   const rpmText = h('span');
   const inst = h('strong'); const instUnit = h('span', { class: 'unit' });
   const dist = h('strong'); const time = h('strong');
+  const trace = new SpeedTrace(app.speedTrace);
+  const traceMax = h('span');
   const el = card('drive', 'Sürüş',
+    h('div', { class: 'trace' }, h('div', { class: 'trace-head' }, h('span', { text: 'Hız · son 60 sn' }), traceMax), h('div', { class: 'trace-box' }, trace.canvas)),
     h('div', { class: 'speed' }, speed, h('span', { class: 'unit', text: 'km/s' })),
     h('div', { class: 'bar', attrs: { 'aria-hidden': 'true' } }, rpmFill),
     h('div', { class: 'bar-label' }, h('span', { text: 'Devir' }), rpmText),
@@ -51,8 +55,11 @@ function driveWidget(app: KabinApp): Widget {
       h('div', {}, h('span', { class: 'lbl', text: 'Yolculuk' }), dist, h('span', { class: 'unit', text: 'km' })),
       h('div', {}, h('span', { class: 'lbl', text: 'Süre' }), time)));
   return {
-    id: 'drive', el, size: 'tall', destroy() {},
-    update() {
+    id: 'drive', el, size: 'tall', destroy: () => trace.destroy(),
+    update(kind) {
+      if (kind === 'settings') trace.readColors();
+      trace.update();
+      setText(traceMax, `en yüksek ${f0(app.speedTrace.max())} km/s`);
       const s = app.latest, t = app.tripStats;
       setText(speed, f0(s?.speedKmh ?? null));
       const rpm = s?.rpm ?? 0;

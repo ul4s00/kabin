@@ -1,5 +1,6 @@
 import { button, h, setText } from '../dom';
 import { dateShort, duration, f0, f1, f2 } from '../format';
+import { tripChart } from '../widgets/TripChart';
 import type { ScreenFactory } from './types';
 
 const DRIVING_LIST_LIMIT = 3;
@@ -14,6 +15,7 @@ export const tripsScreen: ScreenFactory = (app) => {
   const totals = h('div', { class: 'muted small' });
   const calibInput = h('input', { attrs: { type: 'number', inputmode: 'decimal', min: '1', max: '80', step: '0.1', placeholder: 'Litre', 'aria-label': 'Alınan yakıt (litre)' } });
   const calibInfo = h('div', { class: 'muted small' });
+  const chart = tripChart();
 
   const calibrate = app.parkedOnly(() => {
     const l = parseFloat(calibInput.value.replace(',', '.'));
@@ -29,6 +31,7 @@ export const tripsScreen: ScreenFactory = (app) => {
       h('div', { class: 'stat-grid' },
         stat('Mesafe', live.dist, 'km'), stat('Süre', live.time, ''), stat('Ortalama hız', live.avgSpd, 'km/s'),
         stat('Ortalama tüketim', live.avgL, 'L/100'), stat('Yakıt', live.fuel, 'L'), stat('En yüksek hız', live.max, 'km/s'))),
+    chart.el,
     h('section', { class: 'card trip-history' }, h('h3', { class: 'card-title', text: 'Geçmiş' }), totals, list),
     h('section', { class: 'card trip-calib needs-parked' }, h('h3', { class: 'card-title', text: 'Depo doldurma ile kalibrasyon' }),
       h('p', { class: 'muted small', text: 'Dizel motor yakıt debisini vermiyorsa tüketim hava akışından tahmin edilir. Depoyu her fulleyişte alınan litreyi gir; tahmin gerçeğe yaklaşır.' }),
@@ -36,6 +39,7 @@ export const tripsScreen: ScreenFactory = (app) => {
 
   function renderStatic(): void {
     const trips = app.trips.list(app.origin);
+    chart.render(trips);
     const shown = app.driving ? trips.slice(0, DRIVING_LIST_LIMIT) : trips.slice(0, 30);
     list.replaceChildren(...(shown.length ? shown.map((t) => h('div', { class: 'trip-row' },
       h('span', { class: 'when', text: dateShort(t.startedAt) }),

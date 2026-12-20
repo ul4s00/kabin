@@ -12,6 +12,7 @@ import { tripsScreen } from './screens/trips';
 import type { Screen, ScreenFactory, ScreenId } from './screens/types';
 import { vehicleScreen } from './screens/vehicle';
 import { SimPanel } from './SimPanel';
+import { syncStateText } from './syncText';
 import { mountToasts } from './toast';
 
 const NAV: ReadonlyArray<{ id: ScreenId; label: string; icon: IconName; make: ScreenFactory }> = [
@@ -40,6 +41,7 @@ export class Shell {
     date: h('div', { class: 'st-date' }),
     origin: h('button', { class: 'pill origin', attrs: { type: 'button' } }),
     obd: h('span', { class: 'pill dot' }),
+    cloud: h('button', { class: 'pill cloud', attrs: { type: 'button' } }, icon('cloud'), h('span', { class: 'cloud-dot' })),
     drive: h('span', { class: 'pill drive' }),
     alert: h('div', { class: 'alert-bar', attrs: { role: 'alert' } }),
   };
@@ -62,8 +64,9 @@ export class Shell {
 
     const s = this.status;
     s.origin.addEventListener('click', () => this.simPanel.toggle());
+    s.cloud.addEventListener('click', () => this.go('settings'));
     const bar = h('header', { class: 'statusbar' },
-      h('div', { class: 'st-left' }, s.title, s.actions), h('div', { class: 'st-center' }, s.clock, s.date), h('div', { class: 'st-right' }, s.drive, s.obd, s.origin));
+      h('div', { class: 'st-left' }, s.title, s.actions), h('div', { class: 'st-center' }, s.clock, s.date), h('div', { class: 'st-right' }, s.cloud, s.drive, s.obd, s.origin));
     const toasts = h('div', { class: 'toasts', attrs: { 'aria-live': 'polite' } });
     mount.append(rail, bar, s.alert, this.stage, toasts);
     mountToasts(app, toasts);
@@ -92,7 +95,7 @@ export class Shell {
 
   private onChange(k: ChangeKind): void {
     if (k === 'settings') this.applyTheme();
-    if (k === 'status' || k === 'drive' || k === 'alert') this.updateStatus();
+    if (k === 'status' || k === 'drive' || k === 'alert' || k === 'sync') this.updateStatus();
     this.current?.screen.update(k);
   }
 
@@ -121,6 +124,10 @@ export class Shell {
     setText(s.drive, app.driving ? 'SÜRÜŞ MODU' : 'PARK');
     setAttr(s.drive, 'data-driving', String(app.driving));
     document.documentElement.dataset.drive = app.driving ? 'driving' : 'parked';
+    const sync = app.sync.status;
+    setAttr(s.cloud, 'data-state', sync.state);
+    setAttr(s.cloud, 'aria-label', `Sunucu: ${syncStateText(sync)}`);
+    setAttr(s.cloud, 'title', `Sunucu: ${syncStateText(sync)}`);
     const top = app.alerts.find((a) => a.kind === 'critical') ?? app.alerts[0];
     setText(s.alert, top?.text ?? '');
     setAttr(s.alert, 'data-kind', top?.kind ?? 'none');
