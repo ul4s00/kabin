@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kabin</string>
+    <string name="obd_channel_name">Araç bağlantısı (OBD)</string>
+    <string name="obd_channel_description">OBD adaptörüyle bağlantı sürerken gösterilir.</string>
+    <string name="obd_notification_title">Kabin araç bağlantısı</string>
+    <string name="obd_state_connecting">Adaptöre bağlanılıyor…</string>
+    <string name="obd_state_connected">Bağlı, salt-okunur veri alınıyor</string>
+    <string name="obd_state_disconnected">Bağlı değil</string>
+    <string name="obd_state_error">Hata: %1$s</string>
+    <string name="media_listener_label">Kabin medya kontrolü</string>
+</resources>
