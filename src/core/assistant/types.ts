@@ -1,5 +1,5 @@
 import type { DueInfo } from '../maintenance/maintenance';
-import type { TripStats } from '../trip/TripComputer';
+import type { TripRecord, TripStats } from '../trip/TripComputer';
 import type { DataOrigin, TelemetrySample } from '../types';
 
 export type MediaCommand = 'play' | 'pause' | 'next' | 'previous';
@@ -27,6 +27,15 @@ export interface MemoryStore {
   remove(key: string): void;
 }
 
+/** Son park konumu (sunucudan ya da ünitenin konumundan). Gerçek dünya bilgisi; origin taşımaz. */
+export interface ParkInfo {
+  lat: number;
+  lon: number;
+  at: number;
+  accuracyM: number | null;
+  note?: string;
+}
+
 /** Asistanın okuyabildiği araç bağlamı. Yalnızca okuma. */
 export interface AssistantContext {
   origin: DataOrigin;
@@ -38,6 +47,10 @@ export interface AssistantContext {
   now(): Date;
   online(): boolean;
   driving(): boolean;
+  /** Bu kaynağın (origin) bitmiş yolculukları, yeniden eskiye. Yoksa geçmiş soruları yanıtlanamaz. */
+  trips?(): TripRecord[];
+  /** Son park konumu; bilinmiyorsa null. */
+  parking?(): Promise<ParkInfo | null>;
 }
 
 export interface AssistantProvider {
