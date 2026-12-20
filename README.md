@@ -19,6 +19,9 @@ Platform kendiliğinden seçilir: `window.KabinAndroid` (köprü sürümü 1) va
 
 Sağ üstteki **SİMÜLASYON** etiketine dokununca senaryo, zaman hızı (1×/5×/20×), kontak ve sanal arıza paneli açılır.
 
+## Uçtan uca test
+`npm run e2e` sunucuyu geçici bir veri klasörüyle, kafa ünitesini (Vite) ve iPhone PWA'yı gerçek tarayıcıda birlikte çalıştırır: eşleştirme, simülasyonla sürüş, eşitleme, telefonda görüntüleme, sim/gerçek ayrımı, yetki ve yol geçişi denetimleri (~45 sn). `E2E_SHOTS=klasör` ekran görüntülerini kaydeder.
+
 ## iPhone eşlik uygulaması (PWA)
 `phone/` klasöründe; sunucu bunu `/app/` altında yayınlar. Araçla doğrudan konuşmaz, sunucudaki
 verileri gösterir: **Durum**, **Park** (yön/uzaklık, Apple/Google Haritalar, "Buraya park ettim"),
