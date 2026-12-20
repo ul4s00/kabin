@@ -1,4 +1,10 @@
+import { RelayPoller } from '../sync/RelayPoller';
+import { ServerClient } from '../sync/ServerClient';
 import type { KabinApp } from './KabinApp';
+
+const relays = new WeakMap<KabinApp, RelayPoller>();
+/** iPhone'dan gelen "ünitede seslendir" iletileri (AssistantSheet okur ve gösterir). */
+export function relayOf(app: KabinApp): RelayPoller | null { return relays.get(app) ?? null; }
 
 /**
  * Uygulama olaylarını eşitlemeye ve yerel (Android) olaylara bağlar:
@@ -15,6 +21,14 @@ export function wireApp(app: KabinApp): void {
   });
   sync.updates.on((u) => { app.availableUpdate = u; announceUpdate(app); });
   window.addEventListener('online', () => sync.configChanged());
+
+  const relay = new RelayPoller({
+    client: new ServerClient({ baseUrl: () => app.settings.serverUrl || null, token: () => app.deviceToken() || null }),
+    kv: app.kv, now: () => Date.now(), online: () => app.bridge.online(), active: () => app.ignitionOn,
+  });
+  relays.set(app, relay);
+  app.changes.on((k) => { if (k === 'settings') relay.reset(); });
+  relay.start();
 
   const a = app.android;
   if (!a) return;

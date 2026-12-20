@@ -1,3 +1,9 @@
+import type { AssistantContext, ParkInfo } from '../core/assistant/types';
+import { AssistantVoice, loadVoicePrefs, type NativeSpeech } from '../core/assistant/voice';
+import type { AndroidBridge } from '../platform/AndroidBridge';
+import type { ParkLocation, RelayMessage } from '../shared/api';
+import { ServerClient } from '../sync/ServerClient';
+import { relayOf } from './appWiring';
 import { button, h, icon, setText } from './dom';
 import type { KabinApp } from './KabinApp';
 import { SpeechIO } from './speech';
@@ -5,6 +11,15 @@ import { SpeechIO } from './speech';
 /** Sürüşte de tek dokunuşla sorulabilen hazır komutlar. */
 const QUICK = ['Araç durumu', 'Motor sıcaklığı', 'Yakıt tüketimi', 'Arıza var mı', 'Eve git', 'Sonraki şarkı'];
 const AUTO_CLOSE_MS = 9000;
+const PARK_TIMEOUT_MS = 3000;
+
+/** Android köprüsünün TTS/tanıyıcısı (speech.* olaylarıyla). */
+function nativeSpeech(a: AndroidBridge): NativeSpeech {
+  return {
+    speak: (t) => a.speak(t), listen: () => a.listen(),
+    onResult: (fn) => a.on('speech.result', (p) => fn(p.text)), onError: (fn) => a.on('speech.error', (p) => fn(p.error)),
+  };
+}
 
 /**
  * Bas-konuş asistan paneli. Ses tanıma varsa dinler; yoksa (kafa ünitesinin
@@ -18,12 +33,16 @@ export class AssistantSheet {
   private readonly meta = h('div', { class: 'as-meta' });
   private readonly input = h('input', { class: 'as-input', attrs: { type: 'text', placeholder: 'Sorunu yaz…', enterkeyhint: 'send', 'aria-label': 'Asistana yaz' } });
   private readonly form: HTMLFormElement;
-  private readonly speech = new SpeechIO();
+  private readonly speech: AssistantVoice;
+  private readonly server: ServerClient;
   private closeTimer = 0;
   /** Her dinleme/soru yeni bir oturumdur; eski oturumun geç gelen hatası yenisini ezmez. */
   private session = 0;
 
   constructor(private readonly app: KabinApp, host: HTMLElement) {
+    // Seslendirme köprü varsa Android TTS ile; mikrofon ayarı varsayılan kapalı (ünitenin mikrofonu arızalı)
+    this.speech = new AssistantVoice({ native: app.android ? nativeSpeech(app.android) : null, browser: new SpeechIO(), prefs: () => loadVoicePrefs(app.kv) });
+    this.server = new ServerClient({ baseUrl: () => app.settings.serverUrl || null, token: () => app.deviceToken() || null, timeoutMs: PARK_TIMEOUT_MS });
     this.button = h('button', { class: 'ptt', attrs: { type: 'button', 'aria-label': 'Asistan: bas ve konuş' }, on: { click: () => this.activate() } }, icon('mic'));
     const chips = h('div', { class: 'as-chips' }, ...QUICK.map((q) => button(q, () => void this.ask(q), { cls: 'chip' })));
     this.form = h('form', { class: 'as-form needs-parked', on: { submit: (e) => { e.preventDefault(); this.submitTyped(); } } },
@@ -34,6 +53,35 @@ export class AssistantSheet {
       this.you, this.reply, chips, this.form);
     host.append(this.sheet);
     app.speakHook = (t) => this.speech.speak(t);
+    relayOf(app)?.messages.on((m) => this.showRelay(m));
+  }
+
+  /** iPhone'dan "ünitede seslendir" ile gelen yanıt: göster ve (ayardan bağımsız) oku. */
+  private showRelay(m: RelayMessage): void {
+    this.session++;
+    this.speech.cancel();
+    this.button.classList.remove('listening');
+    this.open();
+    this.sheet.dataset.state = 'reply';
+    setText(this.you, m.question ? `“${m.question}”` : '');
+    setText(this.reply, m.text);
+    setText(this.meta, `${m.from} · telefondan`);
+    this.speech.speak(m.text);
+    this.closeTimer = window.setTimeout(() => this.close(), AUTO_CLOSE_MS);
+  }
+
+  /** Yolculuk geçmişi ve park yeriyle zenginleştirilmiş asistan bağlamı. */
+  private context(): AssistantContext {
+    const app = this.app;
+    return { ...app.assistantContext(), trips: () => app.trips.list(app.origin), parking: () => this.parking() };
+  }
+
+  private async parking(): Promise<ParkInfo | null> {
+    if (!this.server.configured || !this.app.bridge.online()) return null;
+    try {
+      const p = await this.server.request<ParkLocation>('GET', '/v1/park');
+      return p ? { lat: p.lat, lon: p.lon, at: p.at, accuracyM: p.accuracyM, note: p.note } : null;
+    } catch { return null; }
   }
 
   private open(): void {
@@ -56,7 +104,7 @@ export class AssistantSheet {
     setText(this.you, '');
     setText(this.reply, '');
     if (!this.speech.canListen) {
-      setText(this.meta, this.app.driving ? 'Mikrofon yok · hazır komutlardan seç' : 'Mikrofon yok · seç ya da yaz');
+      setText(this.meta, this.app.driving ? 'Mikrofon kapalı · hazır komut seç ya da iPhone’dan sor' : 'Mikrofon kapalı · seç, yaz ya da iPhone’dan sor');
       if (!this.app.driving) this.input.focus();
       return;
     }
@@ -94,7 +142,8 @@ export class AssistantSheet {
     setText(this.you, `“${text}”`);
     setText(this.reply, '…');
     setText(this.meta, 'Düşünüyorum');
-    const r = await this.app.ask(text);
+    const r = await this.app.assistant.ask(text, this.context());
+    for (const a of r.actions) this.app.perform(a);
     if (id !== this.session) return;
     this.sheet.dataset.state = 'reply';
     setText(this.reply, r.text);

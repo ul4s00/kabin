@@ -1,3 +1,4 @@
+import { loadVoicePrefs, saveVoicePrefs } from '../../core/assistant/voice';
 import { sunTimes, validLocation } from '../../core/sun';
 import { button, h } from '../dom';
 import { clock, f2 } from '../format';
@@ -73,6 +74,9 @@ export const settingsScreen: ScreenFactory = (app) => {
       ),
       h('section', { class: 'card' }, h('h3', { class: 'card-title', text: 'Asistan' }),
         toggle('Sesli yanıt', s.voiceReplies, () => set({ voiceReplies: !s.voiceReplies })),
+        toggle('Sesle komut (mikrofon)', loadVoicePrefs(app.kv).listen,
+          () => { saveVoicePrefs(app.kv, { listen: !loadVoicePrefs(app.kv).listen }); render(); },
+          'Ünitenin mikrofonu arızalı; harici mikrofon takılıysa aç. Kapalıyken hazır komutlar ya da iPhone’daki Asistan.'),
         h('div', { class: 'set-row needs-parked' }, h('div', { text: 'Ev / iş' }), h('div', { class: 'row' }, home, work,
           button('Kaydet', app.parkedOnly(() => {
             for (const [k, inp] of [['home', home], ['work', work]] as const) {
