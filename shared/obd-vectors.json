@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Kabin OBD ortak test vektörleri. TS (tests/obd-vectors.test.ts) ve Kotlin (android/obd-core) aynı dosyayı doğrular. PID/mod alanları onaltılık dizedir. tsKnownGap=true: TS çekirdeğinin henüz desteklemediği, Kotlin'in desteklediği durum.",
+  "about": "Kabin OBD ortak test vektörleri. TS (tests/obd-vectors.test.ts) ve Kotlin (android/obd-core) aynı dosyayı doğrular. PID/mod alanları onaltılık dizedir. tsKnownGap=true: başlangıçta yalnızca Kotlin'in çözdüğü durum; TS de artık çözer (işaret tarihsel, Kotlin VectorsTest varlığını denetliyor). supportedPidsMultiEcu: çok ECU satırlı maske birleşimi (TS decodeSupportedPids, Kotlin PidDiscovery.unionOfLines).",
   "guard": {
     "allowed": [
       {"input": "010C", "normalized": "010C"},
@@ -198,7 +198,19 @@
     {"raw": "STOPPED", "mode": "07", "can": true, "codes": [], "note": "durduruldu"},
     {"raw": "43 01 42 17", "mode": "03", "can": true, "codes": ["C0217"], "note": "şasi kodu"},
     {"raw": "00A\r0: 43 04 01 33 02 17\r1: 00 87 24 63 00 00\r\r>", "mode": "03", "can": true, "codes": ["P0133", "P0217", "P0087", "P2463"], "note": "CAN çok çerçeveli (ISO-TP, ATCAF1+ATH0): tek ECU 2'den fazla kod", "tsKnownGap": true},
-    {"raw": "SEARCHING...\r010\r0: 47 07 01 01 01 02\r1: 01 03 01 04 01 05\r2: 01 06 01 07 00 00\r\r>", "mode": "07", "can": true, "codes": ["P0101", "P0102", "P0103", "P0104", "P0105", "P0106", "P0107"], "note": "CAN çok çerçeveli, bekleyen 7 kod", "tsKnownGap": true}
+    {"raw": "SEARCHING...\r010\r0: 47 07 01 01 01 02\r1: 01 03 01 04 01 05\r2: 01 06 01 07 00 00\r\r>", "mode": "07", "can": true, "codes": ["P0101", "P0102", "P0103", "P0104", "P0105", "P0106", "P0107"], "note": "CAN çok çerçeveli, bekleyen 7 kod", "tsKnownGap": true},
+    {"raw": "00A\r0: 43 04 01 33 02 17\r1: 00 87 24 63 00 00\r43 01 01 01\r\r>", "mode": "03", "can": true, "codes": ["P0133", "P0217", "P0087", "P2463", "P0101"], "note": "çok çerçeveli ECU + tek çerçeveli ikinci ECU"},
+    {"raw": "008\r0: 43 03 01 33 02 17\r1: 00 87 00 00 00 00\r00A\r0: 43 04 24 63 01 01\r1: 01 02 01 03 00 00\r\r>", "mode": "03", "can": true, "codes": ["P0133", "P0217", "P0087", "P2463", "P0101", "P0102", "P0103"], "note": "iki ECU, ikisi de çok çerçeveli (iki uzunluk satırı)"},
+    {"raw": "00A\r0: 4A 04 C1 00 01 33\r1: 02 17 00 87 AA AA\r\r>", "mode": "0A", "can": true, "codes": ["U0100", "P0133", "P0217", "P0087"], "note": "kalıcı kodlar çok çerçeveli, dolgu AA atılır"},
+    {"raw": "00A\r0: 43 04 01 33 02 17\r1: 00 87 24 63 00 00\r\r>", "mode": "07", "can": true, "codes": [], "note": "çok çerçeveli ama mod uyuşmazlığı"},
+    {"raw": "0: 43 04 01 33 02 17\r1: 00 87 24 63 00 00", "mode": "03", "can": true, "codes": [], "note": "uzunluk satırı yok: çerçeveler birleştirilmez"}
+  ],
+  "supportedPidsMultiEcu": [
+    {"raw": "41 00 BE 1F A8 13\r41 00 98 3B 80 11\r\r>", "base": "00", "pids": ["01", "03", "04", "05", "06", "07", "0B", "0C", "0D", "0E", "0F", "10", "11", "13", "15", "1C", "1F", "20"], "note": "iki ECU: birleşim, artan sıra"},
+    {"raw": "41 00 00 00 00 01\r41 00 80 00 00 00", "base": "00", "pids": ["01", "20"], "note": "her ECU ayrı PID"},
+    {"raw": "SEARCHING...\r41 20 80 00 00 00\r7F 01 12\r41 20 00 00 00 01\r\r>", "base": "20", "pids": ["21", "40"], "note": "bir ECU olumsuz yanıt"},
+    {"raw": "41 00 BE 1F A8 13\r41 20 80 00 00 01", "base": "00", "pids": ["01", "03", "04", "05", "06", "07", "0C", "0D", "0E", "0F", "10", "11", "13", "15", "1C", "1F", "20"], "note": "başka aralığın satırı yok sayılır"},
+    {"raw": "NO DATA", "base": "00", "pids": [], "note": "yanıt yok"}
   ],
   "telemetrySampleKeys": ["speedKmh", "rpm", "coolantC", "intakeC", "batteryV", "engineLoadPct", "throttlePct", "mafGs", "mapKpa", "fuelRateLh", "t", "origin"]
 }

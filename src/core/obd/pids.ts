@@ -53,10 +53,11 @@ export function decodeMode01(raw: string): DecodedPid | null {
 }
 
 /**
- * "Desteklenen PID'ler" yanıtı (0100, 0120, 0140…). 4 baytlık bit maskesi.
- * Örn. base=0x00 için bit 0 → PID 0x01.
+ * Tek ECU satırının "desteklenen PID'ler" maskesi (0100, 0120, 0140…). 4 baytlık bit maskesi.
+ * Örn. base=0x00 için bit 0 → PID 0x01. Yalnızca ilk satıra bakar.
+ * Kotlin karşılığı: `Pids.decodeSupported`.
  */
-export function decodeSupportedPids(raw: string, base: number): number[] {
+export function decodeSupportedPidsLine(raw: string, base: number): number[] {
   const bytes = responseBytes(raw);
   if (!bytes || bytes.length < 6 || bytes[0] !== 0x41 || bytes[1] !== base) return [];
   const supported: number[] = [];
@@ -65,4 +66,17 @@ export function decodeSupportedPids(raw: string, base: number): number[] {
     if (byte & (0x80 >> (i % 8))) supported.push(base + i + 1);
   }
   return supported;
+}
+
+/**
+ * "Desteklenen PID'ler" yanıtı. Çok ECU'lu araçta (motor + şanzıman…) her satır bir ECU'nun
+ * maskesidir; sonuç tüm satırların birleşimidir (artan sırada, tekrarsız). Olumsuz/bozuk
+ * satırlar yok sayılır. Kotlin karşılığı: `PidDiscovery.unionOfLines`.
+ */
+export function decodeSupportedPids(raw: string, base: number): number[] {
+  const all = new Set<number>();
+  for (const line of raw.split(/[\r\n]+/)) {
+    for (const pid of decodeSupportedPidsLine(line, base)) all.add(pid);
+  }
+  return Array.from(all).sort((a, b) => a - b);
 }

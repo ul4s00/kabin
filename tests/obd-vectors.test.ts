@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import vectors from '../shared/obd-vectors.json';
 import { checkReadOnlyCommand } from '../src/core/obd/readOnlyGuard';
-import { decodeMode01, decodeSupportedPids, pidRequest } from '../src/core/obd/pids';
+import { decodeMode01, decodeSupportedPids, decodeSupportedPidsLine, pidRequest } from '../src/core/obd/pids';
 import { decodeDtc, parseDtcResponse } from '../src/core/dtc/parse';
 import { SENSOR_KEYS } from '../src/core/types';
 
@@ -11,6 +11,7 @@ import { SENSOR_KEYS } from '../src/core/types';
  * çözümleyiciler birbirinden ayrışamaz.
  */
 interface DtcVector { raw: string; mode: string; can: boolean; codes: string[]; note: string; tsKnownGap?: boolean }
+const gapNote = (v: DtcVector): string => (v.tsKnownGap ? ' [eskiden yalnızca Kotlin]' : '');
 
 const hex = (s: string): number => parseInt(s, 16);
 const dtcMode = (m: string): '03' | '07' | '0A' => {
@@ -42,7 +43,12 @@ describe('ortak vektörler: Mod 01', () => {
     expect(r?.key).toBe(v.key);
     expect(r?.value).toBeCloseTo(v.value, 9);
   });
+  // Kotlin `Pids.decodeSupported` ilk satıra bakar; bu vektörlerde birleşim ilk satırla aynı.
   it.each(vectors.supportedPids.map((v) => [JSON.stringify(v.raw), v] as const))('desteklenen maske: %s', (_, v) => {
+    expect(decodeSupportedPidsLine(v.raw, hex(v.base))).toEqual(v.pids.map(hex));
+    expect(decodeSupportedPids(v.raw, hex(v.base))).toEqual(v.pids.map(hex));
+  });
+  it.each(vectors.supportedPidsMultiEcu.map((v) => [v.note, v] as const))('çok ECU maske birleşimi: %s', (_, v) => {
     expect(decodeSupportedPids(v.raw, hex(v.base))).toEqual(v.pids.map(hex));
   });
 });
@@ -53,11 +59,13 @@ describe('ortak vektörler: arıza kodları', () => {
   });
   const dtcs: DtcVector[] = vectors.dtcResponses;
   for (const v of dtcs) {
-    const name = `${v.mode} ${v.can ? 'CAN' : 'CAN dışı'}: ${v.note}`;
-    // Bilinen eksik: TS çekirdeği henüz bunu çözmüyor (Kotlin çözüyor). Düzeltilince todo kaldırılır.
-    if (v.tsKnownGap) it.todo(`[TS eksik] ${name}`);
-    else it(name, () => { expect(parseDtcResponse(v.raw, dtcMode(v.mode), v.can)).toEqual(v.codes); });
+    // tsKnownGap vektörleri (ISO-TP çok çerçeveli) artık TS'te de çözülür: atlanan vektör yok.
+    const name = `${v.mode} ${v.can ? 'CAN' : 'CAN dışı'}: ${v.note}${gapNote(v)}`;
+    it(name, () => { expect(parseDtcResponse(v.raw, dtcMode(v.mode), v.can)).toEqual(v.codes); });
   }
+  it('çok çerçeveli vektörler kapsanıyor (ISO-TP eşliği)', () => {
+    expect(dtcs.filter((v) => /\r0: /.test(v.raw)).length).toBeGreaterThanOrEqual(4);
+  });
 });
 
 describe('ortak vektörler: TelemetrySample alan adları', () => {
