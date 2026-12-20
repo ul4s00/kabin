@@ -1,0 +1,21 @@
+# Kabin veritabanı yedeği (VACUUM INTO). Zamanlayıcı: kabin-backup.timer
+[Unit]
+Description=Kabin veritabanı yedeği
+
+[Service]
+Type=oneshot
+User=kabin
+Group=kabin
+WorkingDirectory=/opt/kabin
+Environment=KABIN_DATA_DIR=/var/lib/kabin
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/dist/server/src/cli/backup.js
+StateDirectory=kabin
+ReadWritePaths=/var/lib/kabin
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+CapabilityBoundingSet=

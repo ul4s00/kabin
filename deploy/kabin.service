@@ -1,0 +1,51 @@
+# Kabin sunucusu — systemd servisi. Kurulum: docs/SUNUCU.md
+# Depo /opt/kabin, veri /var/lib/kabin (systemd oluşturur), ayarlar /etc/kabin/kabin.env
+[Unit]
+Description=Kabin sunucusu (API, AI ağ geçidi, PWA)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kabin
+Group=kabin
+WorkingDirectory=/opt/kabin
+Environment=NODE_ENV=production
+Environment=KABIN_DATA_DIR=/var/lib/kabin
+Environment=KABIN_PHONE_DIR=/opt/kabin/dist-phone
+EnvironmentFile=-/etc/kabin/kabin.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/dist/server/src/main.js
+Restart=on-failure
+RestartSec=3
+
+# Veri klasörü: tek yazılabilir yer
+StateDirectory=kabin
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/kabin
+UMask=0077
+
+# Kısıtlamalar
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

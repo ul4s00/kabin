@@ -1,0 +1,9 @@
+[Unit]
+Description=Kabin veritabanı yedeği (her gece)
+
+[Timer]
+OnCalendar=*-*-* 03:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -3,13 +3,14 @@
 2014 Nissan Juke 1.5 dCi için modüler, yapay zekâ destekli akıllı multimedya sistemi.
 Bu depo şu an **Aşama 0**: donanımdan bağımsız, simülasyon verileriyle çalışan etkileşimli prototip.
 
-> Belgeler: [Fizibilite](docs/FIZIBILITE.md) · [Mimari ve teknoloji yığını](docs/MIMARI.md) · [Yol haritası](docs/YOL_HARITASI.md) · [Donanım kontrol listesi](docs/DONANIM_KONTROL.md)
+> Belgeler: [Fizibilite](docs/FIZIBILITE.md) · [Mimari ve teknoloji yığını](docs/MIMARI.md) · [Yol haritası](docs/YOL_HARITASI.md) · [Donanım kontrol listesi](docs/DONANIM_KONTROL.md) · [Sunucu API](docs/API.md) · [Sunucu kurulumu](docs/SUNUCU.md)
 
 ## Çalıştırma
 ```bash
 npm install
 npm run dev        # http://localhost:5180 (aynı ağdaki ünite/telefon: http://<ip>:5180)
-npm run check      # tip kontrolü + birim testleri + üretim derlemesi
+npm run check      # tip kontrolü + birim testleri + üretim derlemesi (sunucu dahil)
+npm run server:dev # Kabin sunucusu: http://127.0.0.1:8787 (ayarlar: server/.env.example)
 ```
 
 Adres seçenekleri: `?skipboot` · `?scenario=idle|city|highway|mixed|overheat` · `?screen=vehicle` · `?sim` (simülasyon paneli açık) · `?theme=day|night`
@@ -32,7 +33,9 @@ src/core/       Saf mantık (DOM yok): telemetri tipleri, OBD + izin listesi, si
                 yolculuk, yakıt, arıza kodları, bakım, asistan, sürüş kilidi, depolama
 src/platform/   PlatformBridge sözleşmesi ve tarayıcı taklidi (Android köprüsü Aşama 1)
 src/ui/         Kabuk, ekranlar, 3B araç (Canvas 2D), göstergeler, tema, açılış
-tests/          Vitest birim testleri
+server/         Kabin sunucusu (Node 22, node:http + node:sqlite): API, AI ağ geçidi, PWA
+deploy/         systemd servis ve yedek zamanlayıcısı
+tests/          Vitest birim testleri (tests/server: sunucu)
 docs/           Fizibilite, mimari, yol haritası, donanım kontrolü
 ```
 

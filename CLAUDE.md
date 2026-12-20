@@ -4,11 +4,12 @@ Her göreve başlamadan önce `README.md` ve `docs/` içindeki belgeleri (özell
 
 ## Proje
 2014 Nissan Juke 1.5 dCi için akıllı multimedya. Arayüz: TypeScript (strict) + Vite, çerçevesiz DOM + Canvas 2D.
-İleride Kotlin Android kabuğu (launcher, OBD, ses) ve ulas-server üzerinde Node/Fastify sunucusu eklenecek.
+İleride Kotlin Android kabuğu (launcher, OBD, ses) ulas-server sunucusu `server/` klasöründe (Node 22, `node:http` + `node:sqlite`; kurulum `docs/SUNUCU.md`).
 
 ## Komutlar
 - `npm run dev` — geliştirme sunucusu (port 5180)
 - `npm run check` — tip kontrolü + birim testleri + derleme. **Her değişiklikten sonra çalıştır.**
+- `npm run server:dev` — Kabin sunucusu (8787); `npm run server:token -- create --name "…" --kind headunit`
 - `node scripts/ui-smoke.cjs http://localhost:5180` — Playwright arayüz akış testi (dev sunucusu açıkken)
 
 ## Kurallar

@@ -4,7 +4,7 @@
 
 ```
                          ┌──────────────────────── ulas-server (Linux Mint, 7/24) ───────────────────────┐
-                         │  Kabin Sunucusu (Node 22 + Fastify + SQLite)                                   │
+                         │  Kabin Sunucusu (Node 22 + node:http + SQLite)                                 │
                          │   /v1/assistant  → AI ağ geçidi (Claude vb.; anahtarlar yalnızca burada)       │
                          │   /v1/sync       → yolculuk, bakım, hafıza eşitleme (cihaz başına jeton)       │
                          │   /v1/park       → son park konumu (iPhone Kestirmeler'den)                    │
@@ -40,7 +40,7 @@
 | OBD | **ELM327 protokolü, Bluetooth Classic SPP** | Root gerektirmez, Android'de standart. Çözümleme (`src/core/obd`) TS'te test edildi; Kotlin tarafı yalnızca taşıma + aynı izin listesi. |
 | 3B | **Kendi Canvas 2D çizicimiz** | WebGL'siz/zayıf GPU'da çalışır. İleride Juke'a daha yakın bir model istenirse aynı arayüzle glTF + WebGL'e geçilebilir. |
 | Asistan | **Sağlayıcı zinciri:** Çevrimdışı kurallar → Sunucu (LLM) → geri dönüş | Araç soruları internet olmadan, anında, veri cihazdan çıkmadan yanıtlanır. Sunucu tarafında model değiştirmek istemciyi etkilemez. |
-| Sunucu | **Node 22 + Fastify + SQLite**, systemd servisi | Aynı dil (TS), `src/core` paylaşılabilir. Tek kullanıcı için SQLite yeterli ve yedeklemesi kolay. |
+| Sunucu | **Node 22 (`node:http`) + SQLite (`node:sqlite`)**, systemd servisi — çerçeve/ek paket yok (başta Fastify düşünülmüştü) | Aynı dil (TS), `src/core` paylaşılabilir. Tek kullanıcı için SQLite yeterli ve yedeklemesi kolay. |
 | Ağ | **Tailscale** | Port açmadan, uçtan uca şifreli, hem mobil veride hem evde çalışır. |
 | iPhone | **PWA** (+ Kestirmeler) | Mac'te Xcode/geliştirici hesabı gerekmeden başlar. |
 | Test | **Vitest** (çekirdek) + **Playwright** (arayüz, 1024×600 ve 1280×720) | Her adımda `npm run check`. |
