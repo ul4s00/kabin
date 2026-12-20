@@ -1,4 +1,5 @@
 import type { KeyValueStore } from '../core/store/kv';
+import { DEFAULT_LOCATION, isDaylight, validLocation, type GeoPoint } from '../core/sun';
 
 export type ThemePref = 'auto' | 'day' | 'night';
 export type WidgetId = 'drive' | 'car' | 'media' | 'nav' | 'engine' | 'trip';
@@ -7,8 +8,8 @@ export interface WidgetPref { id: WidgetId; visible: boolean }
 
 export interface Settings {
   theme: ThemePref;
-  nightFromHour: number;
-  nightToHour: number;
+  /** Otomatik tema için gün doğumu/batımı hesabında kullanılan konum */
+  location: GeoPoint;
   voiceReplies: boolean;
   reduceMotion: boolean;
   paint: string;
@@ -31,8 +32,7 @@ export const WIDGET_LABELS: Readonly<Record<WidgetId, string>> = {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto',
-  nightFromHour: 19,
-  nightToHour: 7,
+  location: { ...DEFAULT_LOCATION },
   voiceReplies: true,
   reduceMotion: false,
   paint: 'red',
@@ -47,11 +47,16 @@ export function loadSettings(kv: KeyValueStore): Settings {
   const ids = new Set(merged.widgets.map((w) => w.id));
   for (const w of DEFAULT_SETTINGS.widgets) if (!ids.has(w.id)) merged.widgets.push({ ...w });
   merged.widgets = merged.widgets.filter((w) => w.id in WIDGET_LABELS);
+  if (!validLocation(merged.location)) merged.location = { ...DEFAULT_LOCATION };
   return merged;
 }
 
-export function isNight(s: Settings, now: Date): boolean {
+/**
+ * Gece teması mı? Öncelik: elle seçilen tema → ünitenin gece sinyali (far /
+ * ünite gece modu, köprüden) → konuma göre gün doğumu/batımı.
+ */
+export function isNight(s: Settings, now: Date, nativeNight: boolean | null = null): boolean {
   if (s.theme !== 'auto') return s.theme === 'night';
-  const h = now.getHours();
-  return s.nightFromHour > s.nightToHour ? h >= s.nightFromHour || h < s.nightToHour : h >= s.nightFromHour && h < s.nightToHour;
+  if (nativeNight !== null) return nativeNight;
+  return !isDaylight(now.getTime(), s.location);
 }

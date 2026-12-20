@@ -46,8 +46,8 @@ export class SimPanel {
       h('h4', { text: 'Zaman hızı' }), speedRow,
       h('h4', { text: 'Kontak' }),
       h('div', { class: 'seg' },
-        button('Kontak kapat', () => { sim.stop(); app.toast('Kontak kapandı, yolculuk kaydedildi.'); }),
-        button('Kontak aç', () => sim.start())),
+        button('Kontak kapat', () => { app.setIgnition(false); app.toast('Kontak kapandı, yolculuk kaydedildi.'); }),
+        button('Kontak aç', () => app.setIgnition(true))),
       h('h4', { text: 'Sanal arıza' }),
       h('div', { class: 'seg' },
         button('Rastgele kod ekle', () => {

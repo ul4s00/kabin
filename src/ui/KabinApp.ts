@@ -9,17 +9,24 @@ import { Emitter } from '../core/events';
 import { FuelEstimator } from '../core/fuel/FuelEstimator';
 import { MaintenanceBook } from '../core/maintenance/maintenance';
 import { SimulatedSource } from '../core/sim/SimulatedSource';
+import { SpeedHistory } from '../core/trip/SpeedHistory';
 import { LocalStorageStore, scoped, type KeyValueStore } from '../core/store/kv';
 import type { TelemetrySource } from '../core/telemetry/source';
-import { TripComputer, type TripStats } from '../core/trip/TripComputer';
+import { TripComputer, type TripRecord, type TripStats } from '../core/trip/TripComputer';
 import { TripStore } from '../core/trip/TripStore';
 import type { ConnectionStatus, DataOrigin, TelemetrySample } from '../core/types';
+import type { AndroidBridge, BridgeHost } from '../platform/AndroidBridge';
+import { AndroidObdSource } from '../platform/AndroidObdSource';
 import type { PlatformBridge } from '../platform/PlatformBridge';
-import { WebMockBridge } from '../platform/WebMockBridge';
-import { isoToday } from './format';
+import { selectPlatform } from '../platform/select';
+import type { WebUpdate } from '../shared/api';
+import type { SyncService } from '../sync/SyncService';
+import { createSync } from './appSync';
+import { wireApp } from './appWiring';
+import { seedSimData } from './simSeed';
 import { isNight, loadSettings, type Settings } from './settings';
 
-export type ChangeKind = 'sample' | 'status' | 'drive' | 'settings' | 'trips' | 'alert';
+export type ChangeKind = 'sample' | 'status' | 'drive' | 'settings' | 'trips' | 'alert' | 'sync';
 export type ToastKind = 'info' | 'warn' | 'critical';
 export interface Alert { id: string; kind: ToastKind; text: string }
 
@@ -35,6 +42,11 @@ export class KabinApp {
   readonly source: TelemetrySource;
   readonly sim: SimulatedSource | null;
   readonly bridge: PlatformBridge;
+  /** Android kabuğundaysa yerel köprü (konum, kontak, gece olayları) */
+  readonly android: AndroidBridge | null;
+  readonly sync: SyncService;
+  readonly speedTrace = new SpeedHistory(60);
+  readonly finishedTrips = new Emitter<TripRecord>();
   readonly guard = new DriveGuard();
   readonly estimator: FuelEstimator;
   readonly trips: TripStore;
@@ -49,38 +61,66 @@ export class KabinApp {
   conn: ConnectionStatus;
   tripStats: TripStats | null = null;
   alerts: Alert[] = [];
+  ignitionOn = true;
+  /** Ünitenin gece sinyali (far / gece modu); yoksa null → gün doğumu/batımı */
+  nativeNight: boolean | null = null;
+  availableUpdate: WebUpdate | null = null;
   private trip: TripComputer | null = null;
   private lastSampleT: number | null = null;
   private chargeLowS = 0;
 
-  constructor(opts: { scenario?: SimulatedSource['scenario'] } = {}) {
+  constructor(opts: { scenario?: SimulatedSource['scenario']; forceSim?: boolean; host?: BridgeHost } = {}) {
     this.settings = loadSettings(this.kv);
-    // Aşama 1'de Android köprüsü varsa gerçek kaynak seçilecek. Şimdilik yalnızca simülasyon.
-    this.sim = new SimulatedSource({ scenario: opts.scenario ?? 'mixed' });
-    this.source = this.sim;
+    const platform = selectPlatform(opts.host ?? window, (m) => this.toast(m));
+    this.bridge = platform.bridge;
+    this.android = platform.android;
+    // Köprü varsa gerçek OBD; yoksa (ya da ?source=sim) simülasyon. İkisi asla aynı kayda karışmaz.
+    if (this.android && !opts.forceSim) {
+      this.sim = null;
+      this.source = new AndroidObdSource(this.android);
+    } else {
+      this.sim = new SimulatedSource({ scenario: opts.scenario ?? 'mixed' });
+      this.source = this.sim;
+    }
     this.origin = this.source.origin;
     this.data = scoped(this.kv, this.origin);
     this.conn = this.source.status();
-    this.bridge = new WebMockBridge((m) => this.toast(m));
     this.estimator = new FuelEstimator(this.data.get('fuel.calibration', 1));
     this.trips = new TripStore(this.data);
     this.book = new MaintenanceBook(this.data);
-    if (this.origin === 'sim') this.seedSimData();
+    if (this.origin === 'sim') seedSimData(this.data, this.book, this.trips);
     this.assistant = new Assistant([
       new OfflineProvider(),
-      new ServerProvider({ baseUrl: () => this.settings.serverUrl || null, deviceToken: () => this.kv.get<string | null>('device.token', null) }),
+      new ServerProvider({ baseUrl: () => this.settings.serverUrl || null, deviceToken: () => this.deviceToken() || null }),
     ]);
 
     this.source.onStatus((s) => this.onStatus(s));
     this.source.onSample((s) => this.onSample(s));
     this.guard.changes.on(() => this.changes.emit('drive'));
     window.addEventListener('pagehide', () => this.endTrip());
+
+    this.sync = createSync(this);
+    wireApp(this);
   }
 
-  start(): void { this.source.start(); }
+  start(): void { this.source.start(); this.sync.start(); }
+
+  /** Kontak açıldı/kapandı (Android olayı ya da simülasyon paneli). */
+  setIgnition(on: boolean): void {
+    if (this.ignitionOn === on) return;
+    this.ignitionOn = on;
+    if (on) { this.source.start(); return; }
+    this.endTrip();
+    if (this.sim) this.sim.stop();
+    this.sync.ignitionOff();
+    this.changes.emit('status');
+  }
+
+  // ---- Sunucu ----
+  deviceToken(): string { return this.kv.get<string>('device.token', ''); }
 
   get driving(): boolean { return this.guard.driving; }
-  get night(): boolean { return isNight(this.settings, new Date()); }
+  get night(): boolean { return isNight(this.settings, new Date(), this.nativeNight); }
 
   updateSettings(patch: Partial<Settings>): void {
     this.settings = { ...this.settings, ...patch };
@@ -114,6 +154,7 @@ export class KabinApp {
     this.lastSampleT = s.t;
     this.latest = s;
     this.guard.update(s.speedKmh, dt);
+    this.speedTrace.push(s.t, s.speedKmh);
     if (this.trip) this.tripStats = this.trip.push(s);
     this.checkAlerts(s, dt);
     this.changes.emit('sample');
@@ -127,6 +168,7 @@ export class KabinApp {
     this.lastSampleT = null;
     if (rec) {
       this.trips.add(rec);
+      this.finishedTrips.emit(rec);
       this.book.addDistance(rec.distanceKm);
       this.data.set('fuel.sinceFillL', this.data.get('fuel.sinceFillL', 0) + rec.fuelL);
       this.changes.emit('trips');
@@ -201,19 +243,5 @@ export class KabinApp {
       case 'theme': this.updateSettings({ theme: a.mode }); break;
       case 'open': this.navigateHook?.(a.screen); break;
     }
-  }
-
-  /** Simülasyon kayıtları boşsa örnek veriler (gerçek kayıtlara asla yazılmaz). */
-  private seedSimData(): void {
-    if (this.data.get('seeded', false)) return;
-    this.book.setOdometer(98400);
-    const today = new Date();
-    const ago = (months: number) => isoToday(new Date(today.getFullYear(), today.getMonth() - months, today.getDate()));
-    this.book.markDone('oil', 84200, ago(11));
-    this.book.markDone('fuel-filter', 70100, ago(20));
-    this.book.markDone('air-filter', 84200, ago(11));
-    this.book.markDone('cabin-filter', 84200, ago(11));
-    this.book.markDone('brake-fluid', null, ago(14));
-    this.data.set('seeded', true);
   }
 }

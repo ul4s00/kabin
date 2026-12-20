@@ -12,12 +12,13 @@ import type { ScreenId } from './ui/screens/types';
  *   ?screen=vehicle    açılış ekranı
  *   ?sim               simülasyon panelini açık başlat
  *   ?theme=day|night   temayı zorla
+ *   ?source=sim        Android kabuğunda bile simülasyon verisi kullan
  */
 const params = new URLSearchParams(location.search);
 const scenarioParam = params.get('scenario');
 const scenario = scenarioParam && scenarioParam in SCENARIOS ? (scenarioParam as ScenarioId) : undefined;
 
-const app = new KabinApp({ scenario });
+const app = new KabinApp({ scenario, forceSim: params.get('source') === 'sim' });
 const themeParam = params.get('theme');
 if (themeParam === 'day' || themeParam === 'night') app.settings = { ...app.settings, theme: themeParam };
 
