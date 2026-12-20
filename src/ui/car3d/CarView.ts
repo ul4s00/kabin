@@ -1,4 +1,4 @@
-import { ANCHORS, buildCarMesh, centroid, type AnchorId, type Face, type Material, type Vec3 } from './mesh';
+import { ANCHORS, buildCarMesh, centroid, type AnchorId, type Material, type Vec3 } from './mesh';
 
 export interface CarLabel { id: AnchorId; title: string; value: string; state: 'ok' | 'warn' | 'critical' | 'off' }
 
@@ -14,15 +14,42 @@ export interface CarPalette {
   lampOn: boolean;
 }
 
-interface Projected { pts: number[]; depth: number; color: string }
-
-const MESH: Face[] = buildCarMesh();
 const LIGHT: Vec3 = normalize([-0.45, 0.8, -0.55]);
 const PITCH_MIN = -0.05, PITCH_MAX = 0.6;
+const YAW_HOME = -0.75, PITCH_HOME = 0.2;
 const AUTO_SPEED = 0.18;     // rad/s
 const IDLE_BEFORE_AUTO_MS = 4000;
+/** Kendi kendine dönerken çizim en fazla ~30 Hz (yavaş dönüşte göz farkı yok, işlemci yarıya iner) */
+const AUTO_FRAME_MS = 32;
 const MAX_DPR = 1.5;
+const CAM_DIST = 7.2;
+const SHADES = 40;
 
+// ---- Ağ bir kez düz dizilere çevrilir: her karede nesne oluşturulmaz ----
+const MATS: readonly Material[] = ['body', 'glass', 'dark', 'clad', 'grille', 'tire', 'rim', 'lamp', 'tail'];
+const MESH = buildCarMesh();
+const FACE_COUNT = MESH.length;
+const FACE_START = new Int32Array(FACE_COUNT + 1);
+const FACE_MAT = new Uint8Array(FACE_COUNT);
+const FACE_BIAS = new Float32Array(FACE_COUNT);
+const FACE_NORMAL = new Float32Array(FACE_COUNT * 3);
+const VERTS = (() => {
+  let total = 0;
+  MESH.forEach((f, i) => { FACE_START[i] = total; total += f.pts.length; });
+  FACE_START[FACE_COUNT] = total;
+  const v = new Float32Array(total * 3);
+  MESH.forEach((f, i) => {
+    f.pts.forEach((p, j) => v.set(p, (FACE_START[i] + j) * 3));
+    FACE_MAT[i] = MATS.indexOf(f.mat);
+    FACE_BIAS[i] = f.bias ?? 0;
+    const [a, b, c] = f.pts;
+    FACE_NORMAL.set(normalize(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]])), i * 3);
+  });
+  return v;
+})();
+const VERT_COUNT = VERTS.length / 3;
+
+function cross(u: Vec3, v: Vec3): Vec3 { return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; }
 function normalize(v: Vec3): Vec3 { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -30,21 +57,45 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function shade(rgb: [number, number, number], k: number, add = 0): string {
+function shade(rgb: readonly number[], k: number, add = 0): string {
   const c = (x: number) => Math.max(0, Math.min(255, Math.round(x * k + add)));
   return `rgb(${c(rgb[0])},${c(rgb[1])},${c(rgb[2])})`;
+}
+
+/** Malzeme × ışık düzeyi renk tablosu (palet değişince bir kez kurulur). */
+function buildShades(pal: CarPalette): string[][] {
+  const paint = hexToRgb(pal.paint);
+  const base: Record<Material, readonly number[]> = {
+    body: paint, glass: [26, 34, 44], dark: [20, 22, 25], clad: [36, 38, 41], grille: [14, 15, 17],
+    tire: [19, 19, 21], rim: [168, 174, 180], lamp: pal.lampOn ? [255, 238, 200] : [214, 222, 230], tail: [238, 42, 48],
+  };
+  return MATS.map((m) => {
+    const out: string[] = [];
+    for (let i = 0; i < SHADES; i++) {
+      const l = i / (SHADES - 1);
+      const glow = (m === 'lamp' && pal.lampOn) || m === 'tail';
+      const k = glow ? 0.9 + 0.15 * l
+        : m === 'glass' ? 0.5 + 1.0 * l * l
+        : m === 'rim' ? 0.45 + 0.7 * l
+        : 0.34 + 0.76 * l;
+      const spec = m === 'body' ? Math.pow(l, 14) * 80 : m === 'glass' ? Math.pow(l, 8) * 60 : m === 'rim' ? Math.pow(l, 6) * 40 : m === 'tail' ? Math.pow(l, 6) * 50 : 0;
+      out.push(shade(base[m], k, spec));
+    }
+    return out;
+  });
 }
 
 /**
  * Canvas 2D ile basit 3B çizici: döndürme, perspektif, arka yüz ayıklama,
  * ressam algoritması ve düz gölgelendirme. WebGL gerektirmez; zayıf GPU'lu
- * kafa ünitelerinde de çalışır. Yalnızca görünür ve hareket varken çizer.
+ * kafa ünitelerinde de çalışır. Yalnızca görünür ve hareket varken çizer;
+ * kare başına bellek ayırmaz (önceden ayrılmış dizilere yazar).
  */
 export class CarView {
   readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
-  private yaw = -0.75;
-  private pitch = 0.22;
+  private yaw = YAW_HOME;
+  private pitch = PITCH_HOME;
   private velocity = 0;
   private dragging = false;
   private lastX = 0;
@@ -52,19 +103,31 @@ export class CarView {
   private lastInteraction = 0;
   private raf = 0;
   private lastFrame = 0;
+  private lastDraw = 0;
   private dirty = true;
   private labels: CarLabel[] = [];
   private palette: CarPalette;
+  private shades: string[][];
+  private shadow: { r: number; g: CanvasGradient } | null = null;
   private w = 0;
   private h = 0;
   private dpr = 1;
   private readonly ro: ResizeObserver;
+  // Kare tamponları
+  private readonly sx = new Float32Array(VERT_COUNT);
+  private readonly sy = new Float32Array(VERT_COUNT);
+  private readonly sw = new Float32Array(VERT_COUNT);
+  private readonly depth = new Float32Array(FACE_COUNT);
+  private readonly color: string[] = new Array<string>(FACE_COUNT).fill('');
+  private readonly order: number[] = [];
+  private readonly byDepth = (a: number, b: number) => this.depth[b] - this.depth[a];
   autoRotate = true;
   showLabels: boolean;
   zoom: number;
 
   constructor(palette: CarPalette, opts: { labels?: boolean; zoom?: number; interactive?: boolean } = {}) {
     this.palette = palette;
+    this.shades = buildShades(palette);
     this.showLabels = opts.labels ?? false;
     this.zoom = opts.zoom ?? 1;
     this.canvas = document.createElement('canvas');
@@ -79,7 +142,7 @@ export class CarView {
     this.raf = requestAnimationFrame(this.loop);
   }
 
-  setPalette(p: CarPalette): void { this.palette = p; this.dirty = true; }
+  setPalette(p: CarPalette): void { this.palette = p; this.shades = buildShades(p); this.dirty = true; }
 
   setLabels(labels: CarLabel[]): void {
     const changed = JSON.stringify(labels) !== JSON.stringify(this.labels);
@@ -99,6 +162,7 @@ export class CarView {
     this.h = Math.max(1, Math.round(r.height));
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
+    this.shadow = null;
     this.dirty = true;
   }
 
@@ -122,7 +186,7 @@ export class CarView {
     const end = () => { this.dragging = false; this.lastInteraction = performance.now(); };
     c.addEventListener('pointerup', end);
     c.addEventListener('pointercancel', end);
-    c.addEventListener('dblclick', () => { this.yaw = -0.75; this.pitch = 0.22; this.velocity = 0; this.dirty = true; });
+    c.addEventListener('dblclick', () => { this.yaw = YAW_HOME; this.pitch = PITCH_HOME; this.velocity = 0; this.dirty = true; });
   }
 
   private loop(now: number): void {
@@ -131,99 +195,116 @@ export class CarView {
     this.lastFrame = now;
     if (document.hidden || !this.canvas.isConnected) return;
 
+    let auto = false;
     if (!this.dragging && Math.abs(this.velocity) > 0.01) {
       this.yaw += this.velocity * dt;
       this.velocity *= Math.pow(0.04, dt);   // sürtünme
       this.dirty = true;
     } else if (!this.dragging && this.autoRotate && now - this.lastInteraction > IDLE_BEFORE_AUTO_MS) {
       this.yaw += AUTO_SPEED * dt;
-      this.dirty = true;
+      auto = true;
     }
-    if (this.dirty) { this.dirty = false; this.draw(); }
+    if (this.dirty || (auto && now - this.lastDraw >= AUTO_FRAME_MS)) {
+      this.dirty = false;
+      this.lastDraw = now;
+      this.draw();
+    }
   }
 
-  /** Görüş uzayına döndürme: önce yaw (y ekseni), sonra pitch (yukarıdan bakış). */
-  private rotate(p: Vec3, cy: number, sy: number, cp: number, sp: number): Vec3 {
+  /** Ölçek: aracın kartı dolduracağı büyüklük (px/m · uzaklık). */
+  private focal(): number { return (Math.min(this.w, this.h * 1.9) * 0.95 * this.zoom * CAM_DIST) / 4.6; }
+
+  /** Tek nokta izdüşümü (etiketler ve gölge için; kare başına birkaç kez). */
+  private project(p: Vec3, cy: number, sy: number, cp: number, sp: number): [number, number, number] {
     const x = p[0], y = p[1] - 0.72, z = p[2];   // araç merkezini 0,72 m yukarı al
     const x1 = x * cy - z * sy;
     const z1 = x * sy + z * cy;
-    return [x1, y * cp + z1 * sp, -y * sp + z1 * cp];
+    const yv = y * cp + z1 * sp, zv = -y * sp + z1 * cp;
+    const w = zv + CAM_DIST, f = this.focal();
+    return [this.w / 2 + (x1 * f) / w, this.h * 0.56 - (yv * f) / w, w];
   }
 
-  private project(p: Vec3, cy: number, sy: number, cp: number, sp: number): [number, number, number] {
-    const [x, y, z] = this.rotate(p, cy, sy, cp, sp);
-    const dist = 7.2;
-    const f = (Math.min(this.w, this.h * 1.9) * 0.95 * this.zoom * dist) / 4.6;
-    const w = z + dist;
-    return [this.w / 2 + (x * f) / w, this.h * 0.56 - (y * f) / w, w];
+  private drawShadow(cy: number, sy: number, cp: number, sp: number): void {
+    const { ctx } = this;
+    const g = this.project([0, 0, 0], cy, sy, cp, sp);
+    const r = this.w * 0.34 * this.zoom;
+    if (!this.shadow || this.shadow.r !== r) {
+      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+      grad.addColorStop(0, 'rgba(0,0,0,0.5)');
+      grad.addColorStop(0.55, 'rgba(0,0,0,0.22)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      this.shadow = { r, g: grad };
+    }
+    ctx.save();
+    ctx.translate(g[0], g[1]);
+    // Gölge aracın boyuna göre uzar: yandan bakınca geniş, önden bakınca dar
+    ctx.scale(0.62 + 0.38 * Math.abs(cy), 0.17 + this.pitch * 0.55);
+    ctx.fillStyle = this.shadow.g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
 
   private draw(): void {
-    const { ctx, palette: pal } = this;
+    const { ctx, sx, sy: syArr, sw, depth, color, order, shades } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    this.drawShadow(cy, sy, cp, sp);
 
-    // Zemin gölgesi
-    const g = this.project([0, 0, 0], cy, sy, cp, sp);
-    ctx.save();
-    ctx.translate(g[0], g[1]);
-    ctx.scale(1, 0.18 + this.pitch * 0.55);
-    const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, this.w * 0.33 * this.zoom);
-    grad.addColorStop(0, 'rgba(0,0,0,0.45)');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(0, 0, this.w * 0.33 * this.zoom, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
+    // Tüm köşeler: döndür + izdüşür
+    const f = this.focal(), cx0 = this.w / 2, cy0 = this.h * 0.56;
+    for (let i = 0, j = 0; i < VERT_COUNT; i++, j += 3) {
+      const x = VERTS[j], y = VERTS[j + 1] - 0.72, z = VERTS[j + 2];
+      const x1 = x * cy - z * sy;
+      const z1 = x * sy + z * cy;
+      const yv = y * cp + z1 * sp, zv = -y * sp + z1 * cp;
+      const w = zv + CAM_DIST;
+      sx[i] = cx0 + (x1 * f) / w;
+      syArr[i] = cy0 - (yv * f) / w;
+      sw[i] = w;
+    }
 
-    const paint = hexToRgb(pal.paint);
-    const base: Record<Material, [number, number, number]> = {
-      body: paint, roof: [28, 30, 33], glass: [24, 32, 40], dark: [22, 24, 26],
-      tire: [20, 20, 22], rim: [150, 156, 162], lamp: pal.lampOn ? [255, 236, 190] : [205, 214, 222], tail: [170, 30, 30],
-    };
-    const out: Projected[] = [];
-    for (const f of MESH) {
-      const pts: number[] = [];
-      let depth = 0;
-      for (const p of f.pts) {
-        const q = this.project(p, cy, sy, cp, sp);
-        pts.push(q[0], q[1]);
-        depth += q[2];
-      }
+    order.length = 0;
+    const last = SHADES - 1;
+    for (let fi = 0; fi < FACE_COUNT; fi++) {
+      const s = FACE_START[fi], e = FACE_START[fi + 1];
       // Ekran uzayında arka yüz ayıklama. Kamera +z'ye bakar ve ekran y'si aşağıdır;
       // bu iki ayna etkisi sonucunda kameraya bakan (dışa dönük) yüzlerin alanı pozitif çıkar.
-      let area = 0;
-      for (let i = 0, n = pts.length; i < n; i += 2) {
-        const j = (i + 2) % n;
-        area += pts[i] * pts[j + 1] - pts[j] * pts[i + 1];
+      let area = 0, d = 0;
+      for (let i = s; i < e; i++) {
+        const j = i + 1 < e ? i + 1 : s;
+        area += sx[i] * syArr[j] - sx[j] * syArr[i];
+        d += sw[i];
       }
       if (area <= 0) continue;
-      const n = this.normal(f.pts, cy, sy, cp, sp);
-      const lambert = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
-      const glow = (f.mat === 'lamp' && pal.lampOn) || f.mat === 'tail';
-      const k = glow ? 1 : f.mat === 'glass' ? 0.55 + 0.9 * lambert * lambert : 0.38 + 0.72 * lambert;
-      const spec = f.mat === 'body' || f.mat === 'glass' ? Math.pow(lambert, 12) * 70 : 0;
-      out.push({ pts, depth: depth / f.pts.length, color: shade(base[f.mat], k, spec) });
+      depth[fi] = d / (e - s) - FACE_BIAS[fi];
+      // Normal görüş uzayına (yalnızca döndürme)
+      const nx = FACE_NORMAL[fi * 3], ny = FACE_NORMAL[fi * 3 + 1], nz = FACE_NORMAL[fi * 3 + 2];
+      const n1x = nx * cy - nz * sy;
+      const n1z = nx * sy + nz * cy;
+      const nvy = ny * cp + n1z * sp, nvz = -ny * sp + n1z * cp;
+      const key = Math.max(0, n1x * LIGHT[0] + nvy * LIGHT[1] + nvz * LIGHT[2]);
+      const fill = Math.max(0, -nvz);   // kameradan gelen yumuşak dolgu ışığı
+      const l = Math.min(1, key * 0.82 + fill * 0.22);
+      color[fi] = shades[FACE_MAT[fi]][Math.round(l * last)];
+      order.push(fi);
     }
-    out.sort((a, b) => b.depth - a.depth);
-    for (const p of out) {
+    order.sort(this.byDepth);
+    ctx.lineWidth = 0.6;
+    ctx.lineJoin = 'round';
+    for (let o = 0; o < order.length; o++) {
+      const fi = order[o];
+      const s = FACE_START[fi], e = FACE_START[fi + 1];
       ctx.beginPath();
-      ctx.moveTo(p.pts[0], p.pts[1]);
-      for (let i = 2; i < p.pts.length; i += 2) ctx.lineTo(p.pts[i], p.pts[i + 1]);
+      ctx.moveTo(sx[s], syArr[s]);
+      for (let i = s + 1; i < e; i++) ctx.lineTo(sx[i], syArr[i]);
       ctx.closePath();
-      ctx.fillStyle = p.color;
+      ctx.fillStyle = color[fi];
       ctx.fill();
-      ctx.strokeStyle = p.color;   // komşu yüzler arasındaki ince boşlukları kapat
-      ctx.lineWidth = 0.6;
+      ctx.strokeStyle = color[fi];   // komşu yüzler arasındaki ince boşlukları kapat
       ctx.stroke();
     }
     if (this.showLabels) this.drawLabels(cy, sy, cp, sp);
-  }
-
-  private normal(pts: Vec3[], cy: number, sy: number, cp: number, sp: number): Vec3 {
-    const a = this.rotate(pts[0], cy, sy, cp, sp), b = this.rotate(pts[1], cy, sy, cp, sp), c = this.rotate(pts[2], cy, sy, cp, sp);
-    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    return normalize([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
   }
 
   /**
