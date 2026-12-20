@@ -19,6 +19,8 @@ open class StreamTransport(
 ) : Transport {
     @Volatile private var closed = false
     private val buffer = StringBuilder()
+    /** İstemden sonra aynı parçada gelen baytlar: bir sonraki okumaya kalır. */
+    private val leftover = StringBuilder()
 
     override fun write(data: ByteArray) {
         ensureOpen()
@@ -33,6 +35,11 @@ open class StreamTransport(
     override fun readUntilPrompt(timeoutMs: Long): String {
         ensureOpen()
         buffer.setLength(0)
+        if (leftover.isNotEmpty()) {
+            val carried = leftover.toString()
+            leftover.setLength(0)
+            consume(carried)?.let { return it }
+        }
         val deadline = clock() + timeoutMs
         val chunk = ByteArray(256)
         while (true) {
@@ -48,12 +55,8 @@ open class StreamTransport(
                     throw TransportClosedException("Okuma başarısız: ${e.message}", e)
                 }
                 if (n < 0) throw TransportClosedException("Bağlantı kapandı")
-                for (i in 0 until n) {
-                    // ELM327 bazen istemden önce NUL (0x00) gönderir; atla.
-                    val c = (chunk[i].toInt() and 0xFF).toChar()
-                    if (c == '>') return buffer.toString()
-                    if (c != '\u0000') buffer.append(c)
-                }
+                val text = String(CharArray(n) { (chunk[it].toInt() and 0xFF).toChar() })
+                consume(text)?.let { return it }
                 if (buffer.length > maxResponseChars) throw TransportTimeoutException("Yanıt çok uzun, istem yok")
             } else {
                 if (closed) throw TransportClosedException("Bağlantı kapandı")
@@ -63,7 +66,22 @@ open class StreamTransport(
         }
     }
 
+    /** Metni tampona ekler; istem bulunursa yanıtı döndürür, kalanını [leftover]'a koyar. */
+    private fun consume(text: String): String? {
+        for (i in text.indices) {
+            val c = text[i]
+            if (c == '>') {
+                leftover.append(text, i + 1, text.length)
+                return buffer.toString()
+            }
+            // ELM327 bazen istemden önce NUL (0x00) gönderir; atla.
+            if (c != '\u0000') buffer.append(c)
+        }
+        return null
+    }
+
     override fun drain() {
+        leftover.setLength(0)
         try {
             while (input.available() > 0) input.read(ByteArray(input.available()))
         } catch (_: IOException) {
