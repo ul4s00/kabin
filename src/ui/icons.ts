@@ -33,6 +33,7 @@ export const ICONS = {
   keyboard: 'M3 6h18v12H3zM7 10h.5M10.5 10h.5M14 10h.5M17 10h.5M7 14h10',
   sim: 'M4 7h16v10H4zM8 7V4M16 7V4M8 20v-3M16 20v-3M8 12h2l1.5-2.5L13 14l1.5-2H16',
   gauge: 'M4.5 17a8.5 8.5 0 1 1 15 0M12 13l4-4.5',
+  music: 'M9 17.5V6.5l10-2v11M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
 } as const;
 
 export type IconName = keyof typeof ICONS;

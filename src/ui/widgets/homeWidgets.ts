@@ -98,7 +98,9 @@ function mediaWidget(app: KabinApp): Widget {
   const source = h('div', { class: 'media-source' });
   const fill = h('div', { class: 'bar-fill' });
   const play = button('', () => app.bridge.mediaCommand(app.bridge.media()?.playing ? 'pause' : 'play'), { icon: 'play', cls: 'icon-btn primary', title: 'Çal / duraklat' });
-  const el = card('media', 'Medya', source, title, artist, h('div', { class: 'bar thin' }, fill),
+  const el = card('media', 'Medya',
+    h('div', { class: 'media-head' }, h('div', { class: 'media-art', attrs: { 'aria-hidden': 'true' } }, icon('music')), h('div', { class: 'media-meta' }, source, title, artist)),
+    h('div', { class: 'bar thin' }, fill),
     h('div', { class: 'media-ctrl' },
       button('', () => app.bridge.mediaCommand('previous'), { icon: 'prev', cls: 'icon-btn', title: 'Önceki' }),
       play,
