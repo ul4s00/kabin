@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LOCATION, isDaylight, sunTimes, validLocation } from '../src/core/sun';
 import { SpeedHistory } from '../src/core/trip/SpeedHistory';
+import { MemoryStore } from '../src/core/store/kv';
+import { DEFAULT_SETTINGS, isNight, loadSettings } from '../src/ui/settings';
 
 const MIN = 60_000;
 /** Yerel saat (UTC ofsetiyle) → ms */
@@ -80,5 +82,23 @@ describe('hız izi', () => {
     expect([0, 1, 2].map((i) => hist.at(i))).toEqual([30, 40, 50]);
     hist.push(100_000, 7); // uzun boşluk: tampon temizlenir
     expect([0, 1, 2].map((i) => hist.at(i))).toEqual([NaN, NaN, 7]);
+  });
+});
+
+describe('otomatik tema önceliği', () => {
+  const base = { ...DEFAULT_SETTINGS, theme: 'auto' as const };
+  const noon = new Date('2026-12-20T12:00:00+03:00');
+  const night = new Date('2026-12-20T21:00:00+03:00');
+  it('elle seçim > ünite gece sinyali > güneş', () => {
+    expect(isNight(base, noon)).toBe(false);
+    expect(isNight(base, night)).toBe(true);
+    expect(isNight(base, noon, true)).toBe(true);
+    expect(isNight(base, night, false)).toBe(false);
+    expect(isNight({ ...base, theme: 'day' }, night, true)).toBe(false);
+  });
+  it('bozuk kayıtlı konum varsayılana döner', () => {
+    const kv = new MemoryStore();
+    kv.set('settings', { location: { lat: 'x' } });
+    expect(loadSettings(kv).location).toEqual(DEFAULT_LOCATION);
   });
 });

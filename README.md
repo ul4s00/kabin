@@ -12,7 +12,9 @@ npm run dev        # http://localhost:5180 (aynı ağdaki ünite/telefon: http:/
 npm run check      # tip kontrolü + birim testleri + üretim derlemesi
 ```
 
-Adres seçenekleri: `?skipboot` · `?scenario=idle|city|highway|mixed|overheat` · `?screen=vehicle` · `?sim` (simülasyon paneli açık) · `?theme=day|night`
+Adres seçenekleri: `?skipboot` · `?scenario=idle|city|highway|mixed|overheat` · `?screen=vehicle` · `?sim` (simülasyon paneli açık) · `?theme=day|night` · `?source=sim` (Android kabuğunda bile simülasyon)
+
+Platform kendiliğinden seçilir: `window.KabinAndroid` (köprü sürümü 1) varsa Android köprüsü + gerçek OBD (**GERÇEK VERİ**), yoksa tarayıcı taklidi + simülasyon (**SİMÜLASYON**). Ayrıntı: [Android köprüsü](docs/ANDROID_KOPRU.md), [Sunucu API](docs/API.md).
 
 Sağ üstteki **SİMÜLASYON** etiketine dokununca senaryo, zaman hızı (1×/5×/20×), kontak ve sanal arıza paneli açılır.
 
@@ -25,12 +27,15 @@ Sağ üstteki **SİMÜLASYON** etiketine dokununca senaryo, zaman hızı (1×/5�
 - **Uygulamalar:** ünitenin kendi uygulamaları + yüklü uygulamalar.
 - **Asistan:** soldaki mikrofon düğmesi. Ses tanıma yoksa hazır komutlar; park hâlinde yazı. Çevrimdışı çalışır.
 - **Sürüş kilidi:** araç hareket edince klavye, düzenleme ve formlar kapanır.
+- **Sunucu eşitleme:** Ayarlar → Sunucu (adres + cihaz jetonu). Anlık durum ~30 sn'de bir, yolculuk bitince yolculuk, bakım değişince bakım, kontak kapanınca park konumu; bağlantı yokken kalıcı giden kutusunda bekler. Durum çubuğunda bulut göstergesi.
+- **Otomatik tema:** ünitenin gece sinyali, yoksa konuma göre gün doğumu/batımı (varsayılan İstanbul).
 
 ## Klasörler
 ```
 src/core/       Saf mantık (DOM yok): telemetri tipleri, OBD + izin listesi, simülasyon,
                 yolculuk, yakıt, arıza kodları, bakım, asistan, sürüş kilidi, depolama
-src/platform/   PlatformBridge sözleşmesi ve tarayıcı taklidi (Android köprüsü Aşama 1)
+src/platform/   PlatformBridge sözleşmesi, tarayıcı taklidi, Android köprüsü ve AndroidObdSource
+src/sync/       Sunucu istemcisi, kalıcı giden kutusu, eşitleme servisi
 src/ui/         Kabuk, ekranlar, 3B araç (Canvas 2D), göstergeler, tema, açılış
 tests/          Vitest birim testleri
 docs/           Fizibilite, mimari, yol haritası, donanım kontrolü

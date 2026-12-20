@@ -1,4 +1,5 @@
 // Arayüz akış testi (Playwright). Kullanım: npm run dev, sonra: node scripts/ui-smoke.cjs http://localhost:5180
+// Ekran boyutu: VIEWPORT=1024x600 (varsayılan 1280x720). Görüntüler OUT_DIR'e (varsayılan test-results/).
 // Park, asistan, ana ekran düzenleme, sürüş kilidi, hararet uyarısı ve yolculuk kaydını sınar.
 const { chromium } = require('playwright');
 (async () => {
@@ -6,7 +7,8 @@ const { chromium } = require('playwright');
   require('fs').mkdirSync(out, { recursive: true });
   const base = process.argv[2] || 'http://localhost:5180';
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  const [vw, vh] = (process.env.VIEWPORT || '1280x720').split('x').map(Number);
+  const page = await browser.newPage({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

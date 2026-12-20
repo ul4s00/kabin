@@ -315,7 +315,7 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .stat strong { font-size: 1.7rem; font-weight: 500; }
 .stat .unit { margin-left: 0; }
 .trip-list { margin-top: 0.6rem; }
-.trip-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr; gap: 0.5rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.trip-row { display: grid; grid-template-columns: 1.5fr 1fr 0.8fr 1.3fr 1fr; white-space: nowrap; gap: 0.5rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
 .trip-row .when { color: var(--text-2); }
 .trip-calib p { margin-bottom: 0.6rem; }
 .trip-calib .row { margin-bottom: 0.4rem; }
@@ -373,7 +373,7 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .switch.on::after { transform: translateX(1.5rem); background: var(--accent-ink); }
 .swatches { display: flex; gap: 0.5rem; }
 .theme-hint { padding: 0.2rem 0 0.4rem; }
-input.coord { flex: 1; min-width: 4.5rem; max-width: 8rem; }
+input.coord { flex: 1 1 5.6rem; min-width: 5.6rem; max-width: 9rem; padding: 0 0.7rem; }
 .set-row.stack { flex-direction: column; align-items: stretch; gap: 0.5rem; }
 .set-row.stack .row { max-width: none; }
 .server-card p { margin-bottom: 0.6rem; line-height: 1.4; }

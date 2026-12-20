@@ -38,11 +38,11 @@ function locationRow(app: KabinApp, set: (p: Partial<Settings>) => void): HTMLEl
     set({ location: p });
     app.toast('Konum kaydedildi.');
   });
-  const fromDevice = app.android ? button('Konumu al', app.parkedOnly(() => {
+  const fromDevice = app.android ? button('', app.parkedOnly(() => {
     const loc = app.android?.lastLocation();
     if (!loc) { app.toast('Ünite konumu henüz bilinmiyor.', 'warn'); return; }
     set({ location: { lat: Math.round(loc.lat * 100) / 100, lon: Math.round(loc.lon * 100) / 100 } });
-  }), { icon: 'pin', cls: 'ghost' }) : null;
+  }), { icon: 'pin', cls: 'icon-btn ghost', title: 'Ünitenin konumunu al' }) : null;
   return h('div', { class: 'set-row stack needs-parked' },
     h('div', {}, h('div', { text: 'Konum' }), h('div', { class: 'muted small', text: `${f2(lat)}, ${f2(lon)} · gün doğumu/batımı için (enlem, boylam)` })),
     h('div', { class: 'row' }, latIn, lonIn, fromDevice, button('Kaydet', save, { cls: 'primary' })));

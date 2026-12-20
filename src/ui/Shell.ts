@@ -86,6 +86,7 @@ export class Shell {
     const def = NAV.find((n) => n.id === id) ?? NAV[0];
     const screen = def.make(this.app, this);
     this.stage.replaceChildren(screen.el);
+    this.stage.scrollTop = 0; // önceki ekranın kaydırması taşınmasın
     this.current = { id: def.id, screen };
     for (const [nid, b] of this.navButtons) b.classList.toggle('active', nid === def.id);
     setText(this.status.title, def.label);
