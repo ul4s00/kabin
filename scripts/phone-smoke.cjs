@@ -5,7 +5,7 @@
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 
-const TABS = ['status', 'park', 'trips', 'maintenance', 'settings'];
+const TABS = ['status', 'park', 'assistant', 'trips', 'maintenance', 'settings'];
 
 (async () => {
   const out = process.env.OUT_DIR || 'test-results/phone/';
@@ -55,6 +55,35 @@ const TABS = ['status', 'park', 'trips', 'maintenance', 'settings'];
       await page.waitForSelector('.toast.show');
       console.log('[dark] park kaydı bildirimi:', await page.textContent('.toast'));
 
+      // Asistan: öneri → telefonda yanıt, yazılı soru → (örnek) yapay zekâ, ünitede seslendir
+      await page.click('.tab[aria-label="Asistan"]');
+      await page.waitForSelector('.screen.assistant .as-hello');
+      await page.click('.suggest-btn:has-text("P0299")');
+      await page.waitForSelector('.msg.assistant.s-local');
+      console.log('[dark] asistan (telefonda):', await page.textContent('.msg.assistant.s-local .bubble p'));
+      await page.fill('.cmp-input', 'Uzun yola çıkmadan nelere bakmalıyım?');
+      await page.press('.cmp-input', 'Enter');
+      await page.waitForSelector('.msg.assistant.thinking');
+      await page.screenshot({ path: `${out}assistant-thinking-dark.png` });
+      await page.waitForSelector('.msg.assistant.s-demo');
+      await page.click('.msg.assistant.s-demo .relay-btn');
+      await page.waitForSelector('.msg.assistant.s-demo .relay-state.busy');
+      await page.waitForSelector('.msg.assistant.s-demo .relay-state.t-ok', { timeout: 6000 });
+      console.log('[dark] ünitede seslendir:', await page.textContent('.msg.assistant.s-demo .relay-state'));
+      await page.click('.relay-toggle .tg');
+      if ((await page.getAttribute('.relay-toggle .tg', 'aria-checked')) !== 'true') fail('seslendirme anahtarı açılmadı');
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${out}assistant-chat-dark.png` });
+      await page.screenshot({ path: `${out}assistant-chat-dark-full.png`, fullPage: true });
+      // Sekme değişince sohbet korunur; yeni sohbet temizler
+      await page.click('.tab[aria-label="Durum"]');
+      await page.click('.tab[aria-label="Asistan"]');
+      const kept = await page.locator('.msg').count();
+      if (kept < 4) fail(`sohbet sekme değişiminde kayboldu (${kept} mesaj)`);
+      await page.click('.new-chat');
+      await page.waitForSelector('.as-hello');
+      console.log('[dark] asistan: sohbet korundu (', kept, 'mesaj), yeni sohbet temiz');
+
       // Grafik çubuğuna dokun
       await page.click('.tab[aria-label="Yolculuk"]');
       await page.waitForSelector('.bar-col');
@@ -100,6 +129,7 @@ const TABS = ['status', 'park', 'trips', 'maintenance', 'settings'];
       if (mode === 'unauth') return route.fulfill({ status: 401, headers: cors, contentType: 'application/json', body: '{"error":"unauthorized","message":"x"}' });
       const path = new URL(req.url()).pathname;
       if (path === '/v1/maintenance') return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: '{"error":"not_found","message":"yok"}' });
+      if (path === '/v1/assistant') return route.fulfill({ status: 503, headers: cors, contentType: 'application/json', body: '{"error":"ai_not_configured","message":"yok"}' });
       const body = bodies[path];
       return route.fulfill({ status: body ? 200 : 404, headers: cors, contentType: 'application/json', body: JSON.stringify(body || {}) });
     });
@@ -113,6 +143,17 @@ const TABS = ['status', 'park', 'trips', 'maintenance', 'settings'];
     await page.click('.tab[aria-label="Durum"]');
     await page.waitForSelector('.hero');
     console.log('[sunucu] durum:', await page.textContent('.hero-text h2'), '|', await page.textContent('.fresh'));
+    // Yapay zekâ anahtarı yok (503): dürüst açıklama; araç verisi sorusu yine telefonda yanıtlanır
+    await page.click('.tab[aria-label="Asistan"]');
+    await page.fill('.cmp-input', 'Uzun yolda nelere dikkat etmeliyim?');
+    await page.press('.cmp-input', 'Enter');
+    await page.waitForSelector('.msg.assistant.error');
+    console.log('[sunucu] asistan 503:', await page.textContent('.msg.assistant.error p'));
+    await page.fill('.cmp-input', 'Akü nasıl?');
+    await page.press('.cmp-input', 'Enter');
+    await page.waitForSelector('.msg.assistant.s-local');
+    console.log('[sunucu] asistan (telefonda):', await page.textContent('.msg.assistant.s-local p'));
+    await page.click('.tab[aria-label="Durum"]');
     mode = 'offline';
     await page.click('.topbar .icon-btn');
     await page.waitForSelector('.fresh.offline', { timeout: 5000 });

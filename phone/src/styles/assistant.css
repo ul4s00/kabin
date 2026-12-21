@@ -1,0 +1,153 @@
+/* Asistan ekranı: bağlam şeridi, sohbet balonları, öneriler, sesli soru ve yazı alanı.
+   Yalnızca base.css tokenları (--surface, --accent, --radius…) kullanılır; açık/koyu tema kendiliğinden. */
+
+.view:has(> .screen.assistant) { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+.screen.assistant {
+  display: flex; flex-direction: column;
+  min-height: calc(100vh - 48px - env(safe-area-inset-top) - var(--tabbar-h) - env(safe-area-inset-bottom));
+  min-height: calc(100dvh - 48px - env(safe-area-inset-top) - var(--tabbar-h) - env(safe-area-inset-bottom));
+}
+.screen.assistant .chips { max-width: none; flex-wrap: nowrap; }
+.as-sub { clear: both; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.as-sub .page-sub { margin-top: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn.new-chat { flex: none; }
+.btn.new-chat { min-height: 36px; padding: 0 12px; font-size: 0.82rem; border-radius: 999px; }
+.btn.new-chat .ico { width: 18px; height: 18px; }
+.btn.new-chat[hidden] { display: none; }
+
+/* ---------- Bağlam şeridi ---------- */
+.as-ctx {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 16px;
+  background: var(--surface); border: 0.5px solid var(--line); box-shadow: var(--card-shadow);
+}
+.as-ctx-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.as-ctx.sim { border-color: var(--warn); }
+.as-ctx.sim .as-ctx-ico { background: rgba(240, 180, 74, 0.12); color: var(--warn); }
+.as-ctx-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.as-ctx-text strong { font-size: 0.9rem; font-weight: 650; }
+.as-ctx-text span { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.as-ctx.sim .as-ctx-text span { color: var(--warn); }
+.as-ctx-tag { color: var(--muted); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; flex: none; }
+
+/* ---------- Sohbet ---------- */
+.chat { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 4px 0 8px; }
+.msg { display: flex; flex-direction: column; max-width: 88%; animation: msg-in 0.28s var(--ease); }
+@keyframes msg-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.msg .bubble { padding: 11px 15px; font-size: 1rem; line-height: 1.42; overflow-wrap: anywhere; }
+.msg.user { align-self: flex-end; align-items: flex-end; }
+.msg.user .bubble { background: var(--accent); color: var(--accent-ink); border-radius: 20px 20px 6px 20px; font-weight: 520; }
+.msg.user.live .bubble { background: var(--accent-soft); color: var(--accent); border: 1px dashed var(--accent); font-style: italic; }
+.msg.assistant { align-self: flex-start; }
+.msg.assistant .bubble {
+  background: var(--surface); border: 0.5px solid var(--line); box-shadow: var(--card-shadow);
+  border-radius: 20px 20px 20px 6px; padding: 13px 15px 10px;
+}
+.msg.assistant p { color: var(--text); }
+.msg-meta { display: flex; align-items: center; gap: 6px; margin-top: 9px; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+.msg.s-ai .msg-meta .ico, .msg.s-demo .msg-meta .ico { color: var(--accent); }
+.ico.xs { width: 14px; height: 14px; }
+.msg-time { margin-left: auto; padding-left: 8px; font-weight: 500; }
+.mini-badge { padding: 1px 6px; border: 1px solid currentColor; border-radius: 999px; color: var(--warn); font-size: 0.58rem; font-weight: 750; letter-spacing: 0.06em; }
+
+.msg-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.msg-actions:empty { display: none; }
+.pill-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 13px;
+  border: 0.5px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--text-2);
+  font-size: 0.82rem; font-weight: 620; cursor: pointer;
+  transition: transform 0.15s var(--ease), opacity 0.2s;
+}
+.pill-btn:active { transform: scale(0.97); }
+.pill-btn:disabled { opacity: 0.5; cursor: default; }
+.pill-btn.relay-btn { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill-btn.quiet { background: transparent; }
+.pill-btn.icon-only { width: 40px; padding: 0; justify-content: center; }
+.relay-state { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-left: 4px; font-size: 0.78rem; font-weight: 620; }
+.relay-state.busy .ico { animation: relay-pulse 1.2s ease-in-out infinite; }
+@keyframes relay-pulse { 50% { opacity: 0.3; } }
+
+.msg.error .bubble { border-color: var(--warn); }
+.err-head { display: flex; align-items: center; gap: 6px; color: var(--warn); font-size: 0.84rem; font-weight: 700; }
+.msg.error p { margin-top: 4px; color: var(--text-2); font-size: 0.94rem; }
+
+.thinking .bubble { padding: 15px 18px; }
+.dots { display: inline-flex; gap: 5px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: dot 1.1s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: 0.15s; }
+.dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dot { 0%, 60%, 100% { transform: none; opacity: 0.45; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+/* ---------- Karşılama ve öneriler ---------- */
+.as-hello { text-align: center; padding: 10px 4px 4px; }
+.as-orb {
+  display: grid; padding: 0; border: 0; cursor: pointer; place-items: center; width: 76px; height: 76px; margin: 0 auto 16px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent) 70%);
+  color: var(--accent-ink); box-shadow: 0 0 0 10px var(--accent-soft), 0 14px 34px -12px var(--accent);
+  animation: breathe 3.2s ease-in-out infinite;
+}
+.as-orb .ico { width: 32px; height: 32px; }
+.as-orb:active { transform: scale(0.96); }
+div.as-orb { cursor: default; }
+@keyframes breathe { 50% { box-shadow: 0 0 0 16px var(--accent-soft), 0 14px 34px -12px var(--accent); } }
+.as-hello h2 { font-size: 1.35rem; font-weight: 720; letter-spacing: -0.02em; }
+.as-hello p { margin: 6px auto 0; max-width: 32ch; color: var(--muted); font-size: 0.92rem; }
+.suggest { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; text-align: left; }
+.suggest-btn {
+  display: flex; align-items: center; min-height: 58px; padding: 10px 13px;
+  border: 0.5px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--card-shadow);
+  color: var(--text); font-size: 0.86rem; font-weight: 600; line-height: 1.25; text-align: left; cursor: pointer;
+  transition: transform 0.15s var(--ease), background-color 0.2s;
+}
+.suggest-btn:active { transform: scale(0.98); background: var(--surface-2); }
+
+/* ---------- Yazı alanı ve mikrofon ---------- */
+.composer {
+  position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); z-index: 10;
+  margin: 10px calc(-1 * max(16px, env(safe-area-inset-right))) 0 calc(-1 * max(16px, env(safe-area-inset-left)));
+  padding: 10px max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left));
+  background: var(--bg);
+}
+/* Sohbet yazı alanının altına yumuşakça girsin (metin arkada okunmasın). */
+.composer::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 18px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--bg));
+}
+.screen > .composer { margin-top: 10px; }
+.cmp-row { display: flex; align-items: center; gap: 10px; }
+.cmp {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 0 6px 0 18px;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.cmp:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.cmp-input { flex: 1; min-width: 0; min-height: 50px; border: 0; background: transparent; font-size: 1rem; outline: none; -webkit-user-select: text; user-select: text; }
+.cmp-input::placeholder { color: var(--muted); }
+.cmp-send { display: none; place-items: center; width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+.cmp.has-text .cmp-send { display: grid; }
+.cmp-send .ico { width: 22px; height: 22px; }
+.mic-btn {
+  position: relative; display: grid; place-items: center; width: 56px; height: 56px; flex: none;
+  border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); cursor: pointer;
+  box-shadow: 0 8px 22px -10px var(--accent);
+  transition: transform 0.15s var(--ease), background-color 0.2s;
+}
+.mic-btn:active { transform: scale(0.94); }
+.mic-btn .ico { width: 26px; height: 26px; }
+.mic-btn.on { background: var(--crit); color: #fff; box-shadow: none; }
+.mic-btn.on::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--crit); animation: mic-ring 1.4s ease-out infinite; }
+@keyframes mic-ring { from { transform: scale(0.9); opacity: 0.8; } to { transform: scale(1.35); opacity: 0; } }
+.cmp-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+.relay-toggle { display: inline-flex; align-items: center; gap: 9px; color: var(--text-2); font-size: 0.82rem; font-weight: 620; cursor: pointer; }
+.cmp-hint { color: var(--muted); font-size: 0.74rem; text-align: right; }
+
+/* Aç/kapa anahtarı */
+.tg { position: relative; width: 44px; height: 26px; flex: none; padding: 0; border: 0; border-radius: 999px; background: var(--line-strong); cursor: pointer; transition: background-color 0.2s; }
+.tg-knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.22s var(--ease); }
+.tg.on { background: var(--accent); }
+.tg.on .tg-knob { transform: translateX(18px); }
+
+@media (max-width: 350px) {
+  .suggest { grid-template-columns: 1fr; }
+  .cmp-hint { display: none; }
+}

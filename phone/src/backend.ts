@@ -2,7 +2,10 @@
  * Ekranların veri aldığı tek arayüz. Gerçek sunucu (`ApiBackend`) ve `?demo`
  * için örnek veri (`DemoBackend`) aynı sözleşmeyi uygular.
  */
-import type { DeviceInfo, MaintenanceState, ParkLocation, TripListResponse, VehicleSnapshot } from '../../src/shared/api';
+import type {
+  AssistantRequest, AssistantResponse, DeviceInfo, MaintenanceState, ParkLocation, RelayAccepted, RelayRequest,
+  RelayStatus, TripListResponse, VehicleSnapshot,
+} from '../../src/shared/api';
 import type { TripRecord } from '../../src/core/trip/TripComputer';
 import type { DataOrigin } from '../../src/core/types';
 import { ApiClient, clearApiCache, type Fetched } from './api';
@@ -17,6 +20,11 @@ export interface Backend {
   park(): Promise<Fetched<ParkLocation | null>>;
   parkHistory(limit: number): Promise<Fetched<ParkLocation[]>>;
   postPark(p: ParkLocation): Promise<void>;
+  /** Asistana soru (sunucu araç bağlamını ve sohbet belleğini ekler) */
+  ask(req: AssistantRequest): Promise<AssistantResponse>;
+  /** Yanıtı kafa ünitesinde seslendirme kuyruğuna koy */
+  relay(req: RelayRequest): Promise<RelayAccepted>;
+  relayStatus(id: number): Promise<RelayStatus>;
 }
 
 const CACHE_KEYS = [
@@ -58,6 +66,18 @@ export class ApiBackend implements Backend {
 
   postPark(p: ParkLocation): Promise<void> {
     return this.client.post('/v1/park', p);
+  }
+
+  ask(req: AssistantRequest): Promise<AssistantResponse> {
+    return this.client.postJson<AssistantResponse>('/v1/assistant', req);
+  }
+
+  relay(req: RelayRequest): Promise<RelayAccepted> {
+    return this.client.postJson<RelayAccepted>('/v1/assistant/relay', req);
+  }
+
+  relayStatus(id: number): Promise<RelayStatus> {
+    return this.client.getJson<RelayStatus>(`/v1/assistant/relay/${id}`);
   }
 }
 

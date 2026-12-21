@@ -11,6 +11,8 @@ import { KEY_PREFIX, readJson, writeJson, type StringStore } from './storage';
 export type FailureKind = 'unauthorized' | 'timeout' | 'offline' | 'http' | 'unpaired';
 
 export class ApiFailure extends Error {
+  /** Sunucunun hata kodu (ör. `ai_not_configured`, `rate_limited`); yoksa null */
+  code: string | null = null;
   constructor(readonly kind: FailureKind, message: string, readonly status: number | null = null) {
     super(message);
     this.name = 'ApiFailure';
@@ -89,6 +91,19 @@ export class ApiClient {
     await this.request('POST', path, body);
   }
 
+  /** JSON yanıtlı POST (ör. asistan). Önbelleğe alınmaz; ağ yoksa hata fırlatır. */
+  async postJson<T>(path: string, body: unknown): Promise<T> {
+    const res = await this.request('POST', path, body);
+    try { return (await res.json()) as T; } catch { throw new ApiFailure('http', 'Sunucu yanıtı okunamadı', res.status); }
+  }
+
+  /** Önbelleksiz GET; 404 hata sayılır. */
+  async getJson<T>(path: string): Promise<T> {
+    const res = await this.request('GET', path);
+    if (res.status === 404) throw new ApiFailure('http', 'Bulunamadı', 404);
+    return (await res.json()) as T;
+  }
+
   private async request(method: 'GET' | 'POST', path: string, body?: unknown): Promise<Response> {
     if (!this.baseUrl || !this.opts.token) throw new ApiFailure('unpaired', 'Sunucu adresi ve cihaz jetonu gerekli');
     const ctrl = typeof AbortController === 'undefined' ? null : new AbortController();
@@ -124,7 +139,10 @@ export class ApiClient {
       throw new ApiFailure('unauthorized', 'Cihaz jetonu geçersiz ya da iptal edilmiş', 401);
     }
     if (res.ok || (res.status === 404 && method === 'GET')) return res;
-    throw new ApiFailure('http', await errorMessage(res), res.status);
+    const { message, code } = await errorBody(res);
+    const failure = new ApiFailure('http', message, res.status);
+    failure.code = code;
+    throw failure;
   }
 }
 
@@ -132,13 +150,14 @@ function isTransient(err: ApiFailure): boolean {
   return err.kind === 'offline' || err.kind === 'timeout' || (err.kind === 'http' && (err.status ?? 0) >= 500);
 }
 
-async function errorMessage(res: Response): Promise<string> {
+async function errorBody(res: Response): Promise<{ message: string; code: string | null }> {
   try {
     const body = (await res.json()) as Partial<ApiError>;
-    if (body.message) return body.message;
-    if (body.error) return body.error;
+    const code = typeof body.error === 'string' ? body.error : null;
+    if (body.message) return { message: body.message, code };
+    if (code) return { message: code, code };
   } catch { /* gövde JSON değil */ }
-  return `Sunucu hatası (${res.status})`;
+  return { message: `Sunucu hatası (${res.status})`, code: null };
 }
 
 export function clearApiCache(store: StringStore, keys: readonly string[]): void {

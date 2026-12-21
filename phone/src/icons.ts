@@ -15,12 +15,17 @@ const EXTRA = {
   walk: 'M13 4.5a1.5 1.5 0 1 0 0 .01M10 21l2-6.5 3 3V21M9 11.5l1.5-4 3.5 1 2 3.5M12 14.5l-1.5-3M8 12.5l-1 2',
   eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   info: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5.5M12 7.8v.4',
+  speaker: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11',
+  sparkle: 'M12 3.5l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8zM18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z',
+  compose: 'M12 4.5H5.5v14h14V12M10 14l.5-3 7.5-7.5 2.5 2.5-7.5 7.5z',
+  stop: 'M7 7h10v10H7z',
+  send: 'M12 19V5.5M6 11.5l6-6 6 6',
 } as const;
 
 export const PHONE_ICONS = { ...ICONS, ...EXTRA } as const;
 export type PhoneIcon = keyof typeof PHONE_ICONS;
 
-const FILLED_SET: ReadonlySet<PhoneIcon> = new Set<PhoneIcon>(['play', 'pause', 'next', 'prev', 'nav', 'bolt']);
+const FILLED_SET: ReadonlySet<PhoneIcon> = new Set<PhoneIcon>(['play', 'pause', 'next', 'prev', 'nav', 'bolt', 'stop']);
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export function icon(name: PhoneIcon, cls = 'ico'): SVGSVGElement {

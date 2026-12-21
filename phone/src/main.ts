@@ -2,6 +2,7 @@
 import './styles/base.css';
 import './styles/components.css';
 import './styles/screens.css';
+import './styles/assistant.css';
 import { App } from './app';
 import type { OriginPref } from './prefs';
 import { browserStore, MemoryStringStore } from './storage';
