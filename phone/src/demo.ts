@@ -2,7 +2,10 @@
  * `?demo` için örnek veriler: sunucu olmadan tasarım incelemesi. Zamanlar
  * açılış anına göre üretilir. Bu veriler hiçbir yere gönderilmez.
  */
-import type { DeviceInfo, MaintenanceState, ParkLocation, VehicleSnapshot } from '../../src/shared/api';
+import type {
+  AssistantRequest, AssistantResponse, DeviceInfo, MaintenanceState, ParkLocation, RelayAccepted, RelayRequest,
+  RelayStatus, VehicleSnapshot,
+} from '../../src/shared/api';
 import type { TripRecord } from '../../src/core/trip/TripComputer';
 import type { DataOrigin } from '../../src/core/types';
 import type { Fetched } from './api';
@@ -88,6 +91,16 @@ function parks(now: number): ParkLocation[] {
 
 const delay = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** Örnek modda yapay zekâ yerine konuşan hazır yanıtlar (hiçbir yere gönderilmez). */
+const DEMO_ANSWERS: ReadonlyArray<[RegExp, string]> = [
+  [/uzun yol|yola çık|tatil/i, 'Yola çıkmadan lastik basınçlarını, motor yağı ve soğutma suyu seviyesini kontrol et. K9K motorda ilk birkaç dakika yüksek devirden kaçınmak turboyu korur; iki saatte bir mola ver.'],
+  [/turbo|P0299/i, 'P0299 turbo basıncının düşük kaldığını söylüyor. K9K motorda sık görülen olası nedenler turbo hortumunda kaçak, EGR ya da turbo aktüatörü. Sürüşte güç kaybı varsa yakında bir servise göstermekte fayda var.'],
+  [/hararet|ısın|sıcaklık/i, 'Gösterge kırmızıya yaklaşırsa güvenli bir yerde dur, motoru rölantide birkaç dakika soğumaya bırak ve kapat. Soğutma suyunu motor sıcakken açma; sorun tekrarlarsa servise danış.'],
+  [/yakıt|tüketim|mazot|tasarruf/i, 'Dizel Juke için 90-100 km/s sabit hız ve erken vites büyütme en verimlisi. Lastik basıncı düşükse tüketim belirgin artar.'],
+];
+const DEMO_FALLBACK = 'Bu, örnek modda hazır bir yanıt. Sunucuya bağlandığında soruların aracın son verileriyle birlikte yapay zekâya gider ve kısa bir yanıt gelir.';
+const DEMO_DELIVER_MS = 1600;
+
 export class DemoBackend implements Backend {
   readonly demo = true;
   private readonly now = Date.now();
@@ -108,5 +121,29 @@ export class DemoBackend implements Backend {
   async postPark(p: ParkLocation): Promise<void> {
     await delay(400);
     this.parkList.unshift(p);
+  }
+
+  private relays = new Map<number, number>();
+
+  async ask(req: AssistantRequest): Promise<AssistantResponse> {
+    await delay(900);
+    const hit = DEMO_ANSWERS.find(([re]) => re.test(req.utterance));
+    const res: AssistantResponse = { text: hit ? hit[1] : DEMO_FALLBACK, provider: 'demo' };
+    if (req.origin) res.context = { origin: req.origin, snapshotAt: snapshot(req.origin, this.now).at };
+    return res;
+  }
+
+  async relay(_req: RelayRequest): Promise<RelayAccepted> {
+    await delay(300);
+    const id = this.relays.size + 1;
+    this.relays.set(id, Date.now());
+    return { id, expiresAt: Date.now() + 120_000 };
+  }
+
+  async relayStatus(id: number): Promise<RelayStatus> {
+    await delay(120);
+    const at = this.relays.get(id) ?? Date.now();
+    const delivered = Date.now() - at >= DEMO_DELIVER_MS;
+    return { id, deliveredAt: delivered ? at + DEMO_DELIVER_MS : null, expiresAt: at + 120_000 };
   }
 }

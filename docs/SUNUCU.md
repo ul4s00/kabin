@@ -52,6 +52,7 @@ sudo nano /etc/kabin/kabin.env
 `kabin.env` içinde:
 - `ANTHROPIC_API_KEY=` satırına anahtarı yaz (boş bırakılırsa asistan "yapılandırılmamış" der, ünite çevrimdışı asistana döner).
 - `KABIN_DATA_DIR` / `KABIN_PHONE_DIR` satırlarını yorumdan **çıkarma**: servis dosyası bunları `/var/lib/kabin` ve `/opt/kabin/dist-phone` yapar (bu dosyadaki değer onları ezer).
+- İsteğe bağlı asistan ayarları: `KABIN_AI_HISTORY_TURNS` (cihaz başına hatırlanan soru-yanıt, varsayılan 6; 0 kapatır), `KABIN_AI_HISTORY_TTL_MIN` (sohbet belleği süresi, 30 dk), `KABIN_RELAY_TTL_S` (ünitede seslendirme mesajının ömrü, 120 sn), `KABIN_RELAY_PER_MIN` (telefon başına dakikalık seslendirme sınırı, 20). Sohbet belleği (`chat_turns`) ve seslendirme kuyruğu (`relay`) `kabin.db` içinde durur, yedeklere de girer.
 - `KABIN_HOST=127.0.0.1` kalsın: dışarıya Tailscale açar (5. adım).
 
 ## 4. Cihaz jetonu üretme
@@ -73,7 +74,7 @@ kabin-token revoke <id>      # jetonu iptal eder (kayıt kalır, istekler 401 al
 ```
 Jeton **yalnızca bir kez** yazdırılır; veritabanında yalnızca SHA-256 özeti durur. Kaybolursa yenisini üret, eskisini iptal et.
 
-Türlerin yetkileri: `headunit` her şey · `phone` okuma + park + asistan · `shortcut` okuma + park.
+Türlerin yetkileri: `headunit` her şey · `phone` okuma + park + asistan + ünitede seslendirme · `shortcut` okuma + park.
 
 > Geliştirmede (depo klasöründe, `./data` ile): `npm run server:token -- create --name "Deneme" --kind headunit`
 

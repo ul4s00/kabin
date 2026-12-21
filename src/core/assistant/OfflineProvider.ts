@@ -1,15 +1,9 @@
 import { ALERTS } from '../config';
 import { describeDtc } from '../dtc/dtcDb';
+import { DATA_RULES, lastTripFuel } from './dataRules';
 import { normalizeTr, stripDestinationSuffix } from './normalize';
-import type { AssistantAction, AssistantContext, AssistantProvider, AssistantReply } from './types';
-
-type Handler = (m: RegExpMatchArray, ctx: AssistantContext, original: string) => Promise<Omit<AssistantReply, 'provider' | 'intent'>> | Omit<AssistantReply, 'provider' | 'intent'>;
-
-interface Rule { intent: string; pattern: RegExp; handle: Handler }
-
-const say = (text: string, actions: AssistantAction[] = []) => ({ text, actions });
-const n0 = (x: number) => Math.round(x).toLocaleString('tr-TR');
-const n1 = (x: number) => x.toLocaleString('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+import { n0, n1, say, type Handler, type Rule } from './ruleKit';
+import type { AssistantContext, AssistantProvider, AssistantReply } from './types';
 
 function noData(): ReturnType<Handler> {
   return say('Şu an araç verisi alamıyorum. OBD bağlantısını kontrol et.');
@@ -34,7 +28,7 @@ const PLACE_KEYS: Readonly<Record<string, string>> = { ev: 'home', is: 'work', o
 const RULES: Rule[] = [
   {
     intent: 'help', pattern: /\b(neler yapabilirsin|yardim|ne yapabilirsin|komutlar)\b/,
-    handle: () => say('Araç verilerini söyleyebilirim: motor sıcaklığı, akü, yakıt tüketimi, arıza kodları ve bakım. "Eve git" diyerek yol tarifi başlatabilir, müziği yönetebilir, gece moduna geçebilirim. "Evim Kadıköy" gibi bilgileri de hatırlarım.'),
+    handle: () => say('Araç verilerini söyleyebilirim: motor sıcaklığı, akü, yakıt tüketimi, son yolculuk, arıza kodları ve anlamları, bakıma kalan kilometre, park yeri. "Eve git" diyerek yol tarifi başlatabilir, müziği yönetebilir, gece moduna geçebilirim. "Evim Kadıköy" gibi bilgileri de hatırlarım.'),
   },
   {
     intent: 'memory.set.place', pattern: /^(?:benim )?(ev|is|okul)(?:im|um| adresim| adresi)\s+(.+)$/,
@@ -123,7 +117,7 @@ const RULES: Rule[] = [
     intent: 'vehicle.fuel', pattern: /\b(yakit|tuketim|kac yakiyor|ortalama|mazot)/,
     handle: (_m, ctx) => {
       const t = ctx.trip();
-      if (!t || t.fuelMethod === 'none') return say('Yakıt tüketimini hesaplayacak veri yok.');
+      if (!t || t.fuelMethod === 'none' || (t.avgL100 === null && t.distanceKm < 0.5)) return lastTripFuel(ctx) ?? say('Yakıt tüketimini hesaplayacak veri yok.');
       const parts: string[] = [];
       if (t.avgL100 !== null) parts.push(`Bu yolculukta ortalama ${n1(t.avgL100)} litre/100 km`);
       else parts.push(`Bu yolculukta şimdiye kadar ${n1(t.fuelL)} litre`);
@@ -191,9 +185,11 @@ const RULES: Rule[] = [
 /** Eşleşme önceliği: özel kalıplar genel kelimelerden önce denenir ("gece moduna geç" ≠ "geç"). */
 const PRIORITY = [
   'help', 'memory.get', 'memory.set.place', 'memory.set.name', 'nav.place', 'theme', 'time',
+  'dtc.explain', 'park.where', 'fuel.history', 'trip.last', 'maintenance.left',
   'vehicle.coolant', 'vehicle.battery', 'vehicle.fuel', 'vehicle.dtc', 'maintenance.next',
   'vehicle.status', 'vehicle.speed', 'nav.go', 'media.pause', 'media.next', 'media.previous', 'media.play',
 ];
+RULES.push(...DATA_RULES);
 RULES.sort((a, b) => PRIORITY.indexOf(a.intent) - PRIORITY.indexOf(b.intent));
 
 export class OfflineProvider implements AssistantProvider {

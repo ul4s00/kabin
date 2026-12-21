@@ -16,7 +16,7 @@
 │  Kotlin kabuğu (APK) — Aşama 1–2                               │    │  PWA: araç durumu, yolculuk, │
 │   • Launcher (HOME), WebView barındırıcı                       │    │  bakım, son park konumu      │
 │   • ObdService: ön plan servisi, ELM327 BT SPP, salt-okunur    │    │  Kestirmeler: park konumu    │
-│     izin listesi, 1 Hz örnek kaydı (SQLite)                    │    │  (ileride) mikrofon köprüsü  │
+│     izin listesi, 1 Hz örnek kaydı (SQLite)                    │    │  Asistan: ses/yazı → ünite   │
 │   • MediaController (NotificationListener), nav intent'leri    │    └──────────────────────────────┘
 │   • Ses: SpeechRecognizer / Vosk, TextToSpeech, mikrofon seçimi│
 │   • JS köprüsü: window.KabinAndroid  ⇄  PlatformBridge         │
@@ -39,7 +39,7 @@
 | Android kabuğu | **Kotlin, minSdk donanıma göre (hedef 24+)** | Launcher, Bluetooth, ön plan servisi, medya ve ses gibi işletim sistemi işleri yerel kodda daha güvenilir. Arayüz kapalıyken (ör. navigasyon tam ekranken) OBD kaydı sürer. |
 | OBD | **ELM327 protokolü, Bluetooth Classic SPP** | Root gerektirmez, Android'de standart. Çözümleme (`src/core/obd`) TS'te test edildi; Kotlin tarafı yalnızca taşıma + aynı izin listesi. |
 | 3B | **Kendi Canvas 2D çizicimiz** | WebGL'siz/zayıf GPU'da çalışır. İleride Juke'a daha yakın bir model istenirse aynı arayüzle glTF + WebGL'e geçilebilir. |
-| Asistan | **Sağlayıcı zinciri:** Çevrimdışı kurallar → Sunucu (LLM) → geri dönüş | Araç soruları internet olmadan, anında, veri cihazdan çıkmadan yanıtlanır. Sunucu tarafında model değiştirmek istemciyi etkilemez. |
+| Asistan | **Sağlayıcı zinciri:** Çevrimdışı kurallar → Sunucu (LLM) → geri dönüş. Ünitenin mikrofonu arızalı: iPhone'daki Asistan sorar, yanıt `/v1/assistant/relay` kuyruğuyla ünitede seslendirilir (`src/sync/RelayPoller.ts`, kontak açıkken ~6 sn'de bir) | Araç soruları internet olmadan, anında, veri cihazdan çıkmadan yanıtlanır. Sunucu tarafında model değiştirmek istemciyi etkilemez. |
 | Sunucu | **Node 22 (`node:http`) + SQLite (`node:sqlite`)**, systemd servisi — çerçeve/ek paket yok (başta Fastify düşünülmüştü) | Aynı dil (TS), `src/core` paylaşılabilir. Tek kullanıcı için SQLite yeterli ve yedeklemesi kolay. |
 | Ağ | **Tailscale** | Port açmadan, uçtan uca şifreli, hem mobil veride hem evde çalışır. |
 | iPhone | **PWA** (+ Kestirmeler) | Mac'te Xcode/geliştirici hesabı gerekmeden başlar. |

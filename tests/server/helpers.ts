@@ -25,6 +25,8 @@ export interface StartOptions {
   env?: Record<string, string>;
   /** undefined: ayarlardan (anahtar yoksa yapılandırılmamış) · null: kapalı */
   provider?: AiProvider | null;
+  /** Sunucu saati (TTL testleri için) */
+  now?: () => number;
 }
 
 export async function startServer(opts: StartOptions = {}): Promise<TestServer> {
@@ -38,7 +40,7 @@ export async function startServer(opts: StartOptions = {}): Promise<TestServer> 
   }, dir);
   const logs: string[] = [];
   const log: Logger = { info: (m) => { logs.push(m); }, error: (m) => { logs.push(m); } };
-  const deps = buildDeps(config, log, opts.provider);
+  const deps = buildDeps(config, log, opts.provider, opts.now);
   const server: Server = createApp(deps);
   await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', () => resolve()); });
   const port = (server.address() as AddressInfo).port;

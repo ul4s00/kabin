@@ -4,7 +4,7 @@ import type { LatLon } from './geo';
 import type { Prefs } from './prefs';
 import type { AppState } from './state';
 
-export type TabId = 'status' | 'park' | 'trips' | 'maintenance' | 'settings';
+export type TabId = 'status' | 'park' | 'assistant' | 'trips' | 'maintenance' | 'settings';
 
 export interface PhonePos extends LatLon {
   accuracyM: number | null;
@@ -28,9 +28,10 @@ export interface Ctx {
   logout(): void;
 }
 
-export const TABS: ReadonlyArray<{ id: TabId; label: string; icon: 'gauge' | 'pin' | 'route' | 'wrench' | 'settings' }> = [
+export const TABS: ReadonlyArray<{ id: TabId; label: string; icon: 'gauge' | 'pin' | 'mic' | 'route' | 'wrench' | 'settings' }> = [
   { id: 'status', label: 'Durum', icon: 'gauge' },
   { id: 'park', label: 'Park', icon: 'pin' },
+  { id: 'assistant', label: 'Asistan', icon: 'mic' },
   { id: 'trips', label: 'Yolculuk', icon: 'route' },
   { id: 'maintenance', label: 'Bakım', icon: 'wrench' },
   { id: 'settings', label: 'Ayarlar', icon: 'settings' },

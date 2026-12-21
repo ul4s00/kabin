@@ -50,6 +50,7 @@ Her aşamanın sonunda: `npm run check` (tip + birim testi + derleme) yeşil, ta
 ## Aşama 5 — iPhone
 - [ ] PWA: araç durumu, son park konumu, yolculuklar, bakım
 - [ ] Kestirmeler otomasyonu ile park konumu
+- [x] PWA Asistan sekmesi: sesle/yazarak sor, yanıtı kafa ünitesinde seslendir (arızalı ünite mikrofonunun yerine)
 - [ ] (İsteğe bağlı) iPhone mikrofon köprüsü için yerel uygulama
 
 ## Aşama 6 — Cilalama

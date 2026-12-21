@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
 import type { DeviceKind } from '../../src/shared/api.js';
+import type { RateLimiter } from './ai/rateLimit.js';
+import type { RelayQueue } from './ai/relay.js';
 import type { AssistantService } from './ai/service.js';
 import type { Device, DeviceTokens } from './auth.js';
 import type { ServerConfig } from './config.js';
@@ -12,6 +14,9 @@ export interface AppDeps {
   db: DatabaseSync;
   tokens: DeviceTokens;
   assistant: AssistantService;
+  /** Kafa ünitesinde seslendirme kuyruğu (iPhone → ünite) */
+  relay: RelayQueue;
+  relayLimiter: RateLimiter;
   log: Logger;
   now: () => number;
 }

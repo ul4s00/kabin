@@ -22,6 +22,8 @@ const DRIVE_MS = Number(process.env.E2E_DRIVE_S || 35) * 1000;
 const SHOTS = process.env.E2E_SHOTS ? path.resolve(process.env.E2E_SHOTS) : null;
 /** Telefon "otomatik" kaynakta önce gerçek veriyi sorar; bu uçların 404'ü beklenir (gerçek veri yok, park yok). */
 const EXPECTED_404 = [/\/v1\/snapshot\?origin=real$/, /\/v1\/maintenance\?origin=real$/, /\/v1\/park$/];
+/** Sunucuda yapay zekâ anahtarı verilmedi: genel soru 503 ai_not_configured alır (telefon bunu açıklar). */
+const EXPECTED_503 = [/\/v1\/assistant$/];
 
 const t0 = Date.now();
 const procs = [];
@@ -131,8 +133,10 @@ function watchErrors(page, label, errors) {
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
     const url = m.location()?.url || '';
-    if (/Failed to load resource: the server responded with a status of 404/.test(m.text()) && EXPECTED_404.some((re) => re.test(url))) {
-      log(`  · [${label}] beklenen 404: ${url.replace(/^https?:\/\/[^/]+/, '')}`);
+    const status = /Failed to load resource: the server responded with a status of (\d+)/.exec(m.text())?.[1];
+    const expected = status === '404' ? EXPECTED_404 : status === '503' ? EXPECTED_503 : [];
+    if (expected.some((re) => re.test(url))) {
+      log(`  · [${label}] beklenen ${status}: ${url.replace(/^https?:\/\/[^/]+/, '')}`);
       return;
     }
     errors.push(`[${label}] console: ${m.text()}${url ? ` (${url})` : ''}`);
@@ -199,6 +203,8 @@ async function main() {
     try { body = text ? JSON.parse(text) : null; } catch { body = text; }
     return { status: res.status, body };
   };
+
+  const json = (method, body) => ({ method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
   browser = await chromium.launch({ headless: !process.env.E2E_HEADED });
   const errors = [];
@@ -287,13 +293,46 @@ async function main() {
   check((await phone.$$eval('.page-head .badge', (b) => b.map((x) => x.textContent))).includes('SİMÜLASYON'), 'Yolculuk: SİMÜLASYON etiketi görünüyor');
   await shot(phone, 'iphone-yolculuk');
 
+  // 5b. Asistan: telefonda yerel yanıt → kafa ünitesinde seslendirme; yapay zekâ anahtarı yok → 503 açıklaması
+  log('Asistan: iPhone\'dan sor, kafa ünitesinde seslendir…');
+  await unit.evaluate(() => { window.kabin.app.sim.setScenario('idle'); window.kabin.app.setIgnition(true); });
+  await phone.click('.tab[aria-label="Asistan"]');
+  await phone.waitForSelector('.screen.assistant .as-ctx', { timeout: 10000 });
+  check(await phone.$('.screen.assistant .as-ctx.sim') !== null, 'Asistan: bağlam kartı simülasyon verisini gösteriyor');
+  await phone.fill('.cmp-input', 'Son yolculuğum nasıldı?');
+  await phone.press('.cmp-input', 'Enter');
+  await phone.waitForSelector('.msg.assistant.s-local', { timeout: 10000 });
+  const localText = ((await phone.textContent('.msg.assistant.s-local .bubble p')) || '').trim();
+  check(/km/.test(localText), `Asistan: son yolculuk telefonda yanıtlandı ("${localText}")`);
+  await phone.click('.msg.assistant.s-local .relay-btn');
+  await unit.waitForFunction((t) => {
+    const s = document.querySelector('.assistant');
+    return s?.getAttribute('data-open') === 'true' && s.querySelector('.as-reply')?.textContent === t;
+  }, localText, { timeout: 25000 }).catch(async () => {
+    throw new E2EError(`Kafa ünitesi iPhone yanıtını göstermedi (yanıt: "${await unit.textContent('.assistant .as-reply')}")`);
+  });
+  const unitMeta = (await unit.textContent('.assistant .as-meta')) || '';
+  check(/E2E iPhone · telefondan/.test(unitMeta), `Kafa ünitesi yanıtı gösterip seslendirdi ("${unitMeta}")`);
+  if (SHOTS) await unit.waitForTimeout(700); // açılış animasyonu bitsin
+  await shot(unit, 'unite-asistan-iphone');
+  await phone.waitForSelector('.msg.assistant.s-local .relay-state.t-ok', { timeout: 15000 });
+  check(/okundu/.test(await phone.textContent('.msg.assistant.s-local .relay-state')), 'iPhone: "Kafa ünitesinde okundu" durumu');
+  await shot(phone, 'iphone-asistan');
+  check((await api('/v1/assistant/relay', phoneToken, json('POST', { text: 'x' }))).status === 202, 'Telefon jetonuyla POST /v1/assistant/relay → 202');
+  check((await api('/v1/assistant/relay', unitToken, json('POST', { text: 'x' }))).status === 403, 'Ünite jetonuyla POST /v1/assistant/relay → 403');
+  check((await api('/v1/assistant/relay?after=0')).status === 403, 'Telefon jetonuyla GET /v1/assistant/relay → 403 (kuyruğu yalnızca ünite okur)');
+  await phone.fill('.cmp-input', 'Uzun yolda nelere dikkat etmeliyim?');
+  await phone.press('.cmp-input', 'Enter');
+  await phone.waitForSelector('.msg.assistant.error', { timeout: 10000 });
+  check(/yapılandırılmamış/.test(await phone.textContent('.msg.assistant.error')), 'Anahtarsız sunucu: genel soruda "yapay zekâ yapılandırılmamış" açıklaması');
+  await unit.evaluate(() => window.kabin.app.setIgnition(false));
+
   // 6. Güvenlik
   log('Güvenlik denetimleri…');
   check((await api('/v1/me', null)).status === 401, 'Jetonsuz /v1/me → 401');
   check((await api('/v1/me', 'kbn_uydurma')).status === 401, 'Uydurma jetonla /v1/me → 401');
   const me = await api('/v1/me');
   check(me.status === 200 && me.body.kind === 'phone', 'Telefon jetonuyla /v1/me → phone');
-  const json = (method, body) => ({ method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const forged = { ...synced.snap.body, origin: 'real', at: Date.now() };
   const w1 = await api('/v1/snapshot', phoneToken, json('POST', forged));
   check(w1.status === 403 && w1.body.error === 'forbidden', 'Telefon jetonuyla POST /v1/snapshot → 403 forbidden');

@@ -15,11 +15,12 @@ import { renderPark } from './screens/park';
 import { renderTrips } from './screens/trips';
 import { renderMaintenance } from './screens/maintenance';
 import { renderSettings } from './screens/settings';
+import { renderAssistant } from './screens/assistant';
 
 const REFRESH_MS = 60_000;
 const TICK_MS = 30_000;
 const RENDER: Record<TabId, (ctx: Ctx) => HTMLElement> = {
-  status: renderStatus, park: renderPark, trips: renderTrips, maintenance: renderMaintenance, settings: renderSettings,
+  status: renderStatus, park: renderPark, assistant: renderAssistant, trips: renderTrips, maintenance: renderMaintenance, settings: renderSettings,
 };
 
 export class App implements Ctx {
