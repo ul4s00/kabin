@@ -20,12 +20,14 @@ Platform kendiliğinden seçilir: `window.KabinAndroid` (köprü sürümü 1) va
 Sağ üstteki **SİMÜLASYON** etiketine dokununca senaryo, zaman hızı (1×/5×/20×), kontak ve sanal arıza paneli açılır.
 
 ## Uçtan uca test
-`npm run e2e` sunucuyu geçici bir veri klasörüyle, kafa ünitesini (Vite) ve iPhone PWA'yı gerçek tarayıcıda birlikte çalıştırır: eşleştirme, simülasyonla sürüş, eşitleme, telefonda görüntüleme, sim/gerçek ayrımı, yetki ve yol geçişi denetimleri (~45 sn). `E2E_SHOTS=klasör` ekran görüntülerini kaydeder.
+`npm run e2e` sunucuyu geçici bir veri klasörüyle, kafa ünitesini (Vite) ve iPhone PWA'yı gerçek tarayıcıda birlikte çalıştırır: eşleştirme, simülasyonla sürüş, eşitleme, telefonda görüntüleme, sim/gerçek ayrımı, iPhone asistanından kafa ünitesinde seslendirme, yetki ve yol geçişi denetimleri (~45 sn). `E2E_SHOTS=klasör` ekran görüntülerini kaydeder.
 
 ## iPhone eşlik uygulaması (PWA)
 `phone/` klasöründe; sunucu bunu `/app/` altında yayınlar. Araçla doğrudan konuşmaz, sunucudaki
 verileri gösterir: **Durum**, **Park** (yön/uzaklık, Apple/Google Haritalar, "Buraya park ettim"),
-**Yolculuklar** (tüketim grafiği), **Bakım**, **Ayarlar** (eşleştirme, veri kaynağı).
+**Asistan** (sesle ya da yazarak sor; araç verisi soruları telefonda, diğerleri sunucudaki yapay zekâya gider;
+"Ünitede seslendir" yanıtı kafa ünitesine okutur), **Yolculuklar** (tüketim grafiği), **Bakım**,
+**Ayarlar** (eşleştirme, veri kaynağı).
 ```bash
 npm run phone:dev     # http://localhost:5190/app/?demo  (sunucusuz örnek veri)
 npm run phone:build   # dist-phone/ → sunucunun /app/ klasörü
@@ -41,7 +43,7 @@ Kurulum ve Kestirmeler ile otomatik park konumu: [docs/IPHONE_KESTIRME.md](docs/
 - **Arıza:** kayıtlı/bekleyen kodlar, Türkçe açıklama ve önem derecesi. Silme yok (salt-okunur).
 - **Bakım:** kilometre ve tarih bazlı takvim.
 - **Uygulamalar:** ünitenin kendi uygulamaları + yüklü uygulamalar.
-- **Asistan:** soldaki mikrofon düğmesi. Ses tanıma yoksa hazır komutlar; park hâlinde yazı. Çevrimdışı çalışır.
+- **Asistan:** soldaki mikrofon düğmesi. Ünitenin mikrofonu arızalı olduğu için sesle komut varsayılan kapalı (Ayarlar → Asistan → *Sesle komut*); hazır komutlar, park hâlinde yazı ve iPhone'daki Asistan'dan "Ünitede seslendir". Yanıtlar köprünün TTS'iyle okunur. Çevrimdışı çalışır (arıza kodu, son yolculuk, yakıt, bakıma kalan, park yeri).
 - **Sürüş kilidi:** araç hareket edince klavye, düzenleme ve formlar kapanır.
 - **Sunucu eşitleme:** Ayarlar → Sunucu (adres + cihaz jetonu). Anlık durum ~30 sn'de bir, yolculuk bitince yolculuk, bakım değişince bakım, kontak kapanınca park konumu; bağlantı yokken kalıcı giden kutusunda bekler. Durum çubuğunda bulut göstergesi.
 - **Otomatik tema:** ünitenin gece sinyali, yoksa konuma göre gün doğumu/batımı (varsayılan İstanbul).
